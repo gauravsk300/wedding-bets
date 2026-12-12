@@ -1,6 +1,7 @@
 'use client'
 
 import { CATEGORY_META, calcMultiplier, formatChips, timeAgo } from '../lib/utils'
+import { CATEGORY_TONE } from './theme'
 import type { Market, BetSide } from '../types'
 
 interface Props {
@@ -10,27 +11,29 @@ interface Props {
   currentUserId: string
 }
 
-export default function MarketCard({ market, onBet, onResolve, currentUserId }: Props) {
+export default function MarketCard({ market, onBet, onResolve }: Props) {
   const meta = CATEGORY_META[market.category]
+  const tone = CATEGORY_TONE[market.category] || '#7a7264'
   const noPrice = 100 - market.yesPrice
   const isResolved = market.status === 'resolved'
 
   return (
-    <div className={`bg-gray-900 border rounded-2xl p-4 transition-all ${isResolved ? 'border-gray-700 opacity-80' : 'border-gray-800 hover:border-gray-700'}`}>
-      {/* Top row */}
-      <div className="flex items-start justify-between gap-2 mb-3">
-        <span className="inline-flex items-center gap-1 bg-gray-800 text-gray-400 text-xs px-2 py-1 rounded-full">
-          {meta.emoji} {meta.label}
+    <div className={`card p-4 ${isResolved ? 'opacity-75' : ''}`}>
+      <div className="flex items-center justify-between gap-2 mb-2.5">
+        <span className="inline-flex items-center gap-1.5 text-[13px] text-muted">
+          <span className="w-2 h-2 rounded-full" style={{ background: tone }} />
+          {meta.label}
         </span>
         <div className="flex items-center gap-2">
           {market.totalVolume > 0 && (
-            <span className="text-xs text-gray-500">{formatChips(market.totalVolume)} vol</span>
+            <span className="text-[13px] text-muted">{formatChips(market.totalVolume)} chips in</span>
           )}
           {!isResolved && (
             <button
               onClick={() => onResolve(market)}
-              className="text-xs text-gray-600 hover:text-gray-400 transition-colors"
-              title="Resolve market"
+              className="text-muted hover:text-ink min-w-11 min-h-8 -mr-2 text-lg leading-none"
+              title="Settle this bet"
+              aria-label="Settle this bet"
             >
               ···
             </button>
@@ -38,45 +41,41 @@ export default function MarketCard({ market, onBet, onResolve, currentUserId }: 
         </div>
       </div>
 
-      {/* Title */}
-      <p className="text-white font-semibold text-base leading-snug mb-1">{market.title}</p>
+      <p className="text-ink font-semibold text-[19px] leading-snug mb-1">{market.title}</p>
       {market.description && (
-        <p className="text-gray-500 text-sm mb-3 leading-snug">{market.description}</p>
+        <p className="text-muted italic text-[15px] mb-3 leading-snug">{market.description}</p>
       )}
 
-      {/* Resolved result */}
       {isResolved && market.result && (
-        <div className={`rounded-xl px-4 py-3 mb-3 text-center font-bold text-base ${market.result === 'yes' ? 'bg-emerald-900/40 text-emerald-400' : 'bg-rose-900/40 text-rose-400'}`}>
-          Resolved {market.result === 'yes' ? '✓ YES' : '✗ NO'}
+        <div className={`rounded-xl px-4 py-3 my-3 text-center font-semibold ${market.result === 'yes' ? 'bg-sage-soft text-sage-deep' : 'bg-lotus-soft text-lotus-deep'}`}>
+          Settled: {market.result === 'yes' ? 'it happened' : "it didn't happen"}
         </div>
       )}
 
-      {/* Bet buttons */}
       {!isResolved && (
-        <div className="grid grid-cols-2 gap-2 mt-3">
+        <div className="grid grid-cols-2 gap-2.5 mt-3">
           <button
             onClick={() => onBet(market, 'yes')}
-            className="bg-emerald-900/40 hover:bg-emerald-500 border border-emerald-800 hover:border-emerald-500 text-emerald-400 hover:text-white rounded-xl px-3 py-3 transition-all group"
+            className="bg-sage-soft hover:bg-sage border border-sage text-sage-deep rounded-2xl px-3 py-2.5 transition-colors"
           >
-            <div className="text-xs font-medium text-emerald-600 group-hover:text-emerald-100 mb-0.5">YES</div>
-            <div className="text-lg font-bold">{market.yesPrice}¢</div>
-            <div className="text-xs text-emerald-600 group-hover:text-emerald-200">{calcMultiplier(market.yesPrice)} payout</div>
+            <div className="text-[13px] tracking-wide">Yes</div>
+            <div className="text-[26px] font-semibold leading-tight">{market.yesPrice}¢</div>
+            <div className="text-[13px] opacity-80">pays {calcMultiplier(market.yesPrice)}</div>
           </button>
           <button
             onClick={() => onBet(market, 'no')}
-            className="bg-rose-900/40 hover:bg-rose-500 border border-rose-800 hover:border-rose-500 text-rose-400 hover:text-white rounded-xl px-3 py-3 transition-all group"
+            className="bg-lotus-soft hover:bg-[#f6cfd7] border border-[#f1b9c5] text-lotus-deep rounded-2xl px-3 py-2.5 transition-colors"
           >
-            <div className="text-xs font-medium text-rose-600 group-hover:text-rose-100 mb-0.5">NO</div>
-            <div className="text-lg font-bold">{noPrice}¢</div>
-            <div className="text-xs text-rose-600 group-hover:text-rose-200">{calcMultiplier(noPrice)} payout</div>
+            <div className="text-[13px] tracking-wide">No</div>
+            <div className="text-[26px] font-semibold leading-tight">{noPrice}¢</div>
+            <div className="text-[13px] opacity-80">pays {calcMultiplier(noPrice)}</div>
           </button>
         </div>
       )}
 
-      {/* Footer */}
-      <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-800">
-        <span className="text-xs text-gray-600">by {market.creator}</span>
-        <span className="text-xs text-gray-600">{timeAgo(market.createdAt)}</span>
+      <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-line text-[13px] text-muted">
+        <span>by {market.creator}</span>
+        <span>{timeAgo(market.createdAt)}</span>
       </div>
     </div>
   )

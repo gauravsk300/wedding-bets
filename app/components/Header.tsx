@@ -14,47 +14,49 @@ interface Props {
 
 export default function Header({ user, tab, onTabChange, onCreateMarket }: Props) {
   return (
-    <header className="bg-gray-900 border-b border-gray-800 sticky top-0 z-10">
+    <header className="bg-paper/95 backdrop-blur sticky top-0 z-10">
       <div className="max-w-2xl mx-auto px-4">
-        {/* Top row */}
-        <div className="flex items-center justify-between py-3">
-          <div className="flex items-center gap-2">
-            <span className="text-xl">💍</span>
-            <span className="font-bold text-white text-lg">Wedding Bets</span>
+        <div className="flex items-center justify-between gap-3 pt-3 pb-1">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img src="crest-sm.webp" alt="" className="w-11 h-auto shrink-0" />
+            <div className="min-w-0">
+              <div className="font-display italic font-semibold text-[25px] leading-none text-ink whitespace-nowrap tracking-tight">Wedding Bets</div>
+              <div className="text-[13px] text-muted mt-1 whitespace-nowrap">R &amp; G · Jan 2027</div>
+            </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 shrink-0">
             <div className="text-right">
-              <p className="text-xs text-gray-500 leading-none">{user.name}</p>
-              <p className="text-sm font-semibold text-emerald-400 leading-tight">
+              <p className="text-[13px] text-muted leading-none">{user.name}</p>
+              <p className="text-base font-semibold text-marigold-deep leading-tight">
                 {formatChips(user.balance)} chips
               </p>
             </div>
             <button
               onClick={onCreateMarket}
-              className="bg-emerald-500 hover:bg-emerald-400 text-white text-sm font-semibold px-3 py-2 rounded-lg transition-colors"
+              className="bg-sage-deep hover:bg-[#3f5824] text-card text-[15px] font-medium px-4 min-h-11 rounded-full transition-colors"
             >
               + New
             </button>
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex gap-1 pb-0">
+        <nav className="flex gap-1 border-b border-line">
           {(['markets', 'my-bets', 'leaderboard'] as Tab[]).map(t => (
             <button
               key={t}
               onClick={() => onTabChange(t)}
-              className={`px-4 py-2 text-sm font-medium rounded-t-lg transition-colors border-b-2 ${
+              className={`px-3 min-h-11 text-[16px] transition-colors border-b-2 -mb-px ${
                 tab === t
-                  ? 'text-white border-emerald-500'
-                  : 'text-gray-500 border-transparent hover:text-gray-300'
+                  ? 'text-ink border-lotus font-medium'
+                  : 'text-muted border-transparent hover:text-ink'
               }`}
             >
               {t === 'markets' ? 'Markets' : t === 'my-bets' ? 'My Bets' : 'Leaderboard'}
             </button>
           ))}
-        </div>
+        </nav>
       </div>
+      <div className="garland" aria-hidden="true" />
     </header>
   )
 }

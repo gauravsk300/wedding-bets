@@ -36,56 +36,56 @@ export default function ResolveModal({ market, resolverName, onClose, onResolved
   }
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 px-4 pb-4 sm:pb-0">
-      <div className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-800 flex items-center justify-between">
-          <h2 className="text-white font-bold text-base">Resolve Market</h2>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-300 text-xl leading-none">×</button>
+    <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 px-4 pb-4 sm:pb-0">
+      <div className="bg-card border border-line rounded-3xl w-full max-w-sm overflow-hidden shadow-xl">
+        <div className="px-5 pt-4 pb-3 border-b border-line flex items-center justify-between">
+          <h2 className="font-display italic font-semibold text-[26px] leading-none text-ink tracking-tight">Settle this bet</h2>
+          <button onClick={onClose} aria-label="Close" className="text-muted hover:text-ink text-2xl leading-none min-w-11 min-h-11 -mr-3">×</button>
         </div>
 
         <div className="px-5 py-4 space-y-4">
-          <p className="text-gray-400 text-sm leading-snug">{market.title}</p>
+          <p className="text-ink text-[17px] leading-snug">{market.title}</p>
 
           <div>
-            <p className="text-xs text-gray-500 mb-2">What happened?</p>
+            <p className="text-[14px] text-muted mb-2">What happened?</p>
             <div className="grid grid-cols-2 gap-3">
               <button
                 onClick={() => setResult('yes')}
-                className={`py-4 rounded-xl font-bold text-base border transition-all ${
+                className={`py-4 rounded-2xl text-[17px] font-semibold border transition-colors ${
                   result === 'yes'
-                    ? 'bg-emerald-500 border-emerald-500 text-white'
-                    : 'bg-emerald-900/20 border-emerald-800 text-emerald-400 hover:bg-emerald-900/40'
+                    ? 'bg-sage-deep border-sage-deep text-card'
+                    : 'bg-sage-soft border-sage text-sage-deep'
                 }`}
               >
-                ✓ YES
+                It happened
               </button>
               <button
                 onClick={() => setResult('no')}
-                className={`py-4 rounded-xl font-bold text-base border transition-all ${
+                className={`py-4 rounded-2xl text-[17px] font-semibold border transition-colors ${
                   result === 'no'
-                    ? 'bg-rose-500 border-rose-500 text-white'
-                    : 'bg-rose-900/20 border-rose-800 text-rose-400 hover:bg-rose-900/40'
+                    ? 'bg-lotus-deep border-lotus-deep text-card'
+                    : 'bg-lotus-soft border-[#f1b9c5] text-lotus-deep'
                 }`}
               >
-                ✗ NO
+                It didn&apos;t
               </button>
             </div>
           </div>
 
           {result && (
-            <div className="bg-gray-800 rounded-xl p-3 text-sm text-gray-400">
-              All bets on <strong className={result === 'yes' ? 'text-emerald-400' : 'text-rose-400'}>{result.toUpperCase()}</strong> will be paid out. Losing bets are forfeit.
+            <div className="bg-marigold-soft rounded-2xl p-3 text-[15px] text-ink">
+              Everyone who bet <strong className={result === 'yes' ? 'text-sage-deep' : 'text-lotus-deep'}>{result === 'yes' ? 'Yes' : 'No'}</strong> gets paid. Other bets are lost.
             </div>
           )}
 
-          {error && <p className="text-rose-400 text-sm">{error}</p>}
+          {error && <p className="text-lotus-deep text-[15px]">{error}</p>}
 
           <button
             onClick={handleResolve}
             disabled={!result || loading}
-            className="w-full bg-white hover:bg-gray-100 disabled:bg-gray-700 disabled:text-gray-500 text-gray-900 font-semibold py-3.5 rounded-xl transition-colors"
+            className="w-full bg-ink hover:bg-black disabled:bg-line disabled:text-muted text-card text-[17px] font-medium py-3.5 rounded-2xl transition-colors"
           >
-            {loading ? 'Resolving...' : 'Confirm Resolution'}
+            {loading ? 'Settling…' : 'Confirm'}
           </button>
         </div>
       </div>

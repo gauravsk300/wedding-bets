@@ -1,5 +1,10 @@
 import type { Metadata, Viewport } from 'next'
 import PWASetup from './components/PWASetup'
+import '@fontsource/eb-garamond/latin-400.css'
+import '@fontsource/eb-garamond/latin-500.css'
+import '@fontsource/eb-garamond/latin-600.css'
+import '@fontsource/eb-garamond/latin-400-italic.css'
+import '@fontsource/fraunces/latin-600-italic.css'
 import './globals.css'
 
 export const viewport: Viewport = {
@@ -7,7 +12,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: '#030712',
+  themeColor: '#fbf8f1',
   viewportFit: 'cover',
 }
 
@@ -16,7 +21,7 @@ export const metadata: Metadata = {
   description: 'Prediction markets for the wedding weekend',
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'black-translucent',
+    statusBarStyle: 'default',
     title: 'Wedding Bets',
   },
   icons: {
@@ -32,7 +37,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-gray-950 text-white antialiased">
+      <body className="min-h-screen bg-paper text-ink antialiased">
         <PWASetup />
         {children}
       </body>

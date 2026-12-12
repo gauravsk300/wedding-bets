@@ -17,16 +17,17 @@ export default function Leaderboard({ users, currentUserId }: Props) {
 
   if (users.length === 0) {
     return (
-      <div className="text-center py-16 text-gray-600">
-        <div className="text-4xl mb-3">🏆</div>
+      <div className="text-center py-16 text-muted italic">
         <p>No players yet. Be the first to join!</p>
       </div>
     )
   }
 
+  const medal = ['bg-marigold text-card', 'bg-sage text-[#34481c]', 'bg-lotus text-card']
+
   return (
-    <div className="space-y-2">
-      <div className="text-xs text-gray-600 px-1 mb-3">Ranked by net profit</div>
+    <div className="space-y-2.5">
+      <div className="text-center mb-4"><span className="ribbon">Ranked by net winnings</span></div>
       {sorted.map((user, i) => {
         const profit = user.totalWon - user.totalWagered
         const winRate = user.betsPlaced > 0 ? Math.round((user.betsWon / user.betsPlaced) * 100) : 0
@@ -35,37 +36,25 @@ export default function Leaderboard({ users, currentUserId }: Props) {
         return (
           <div
             key={user.id}
-            className={`flex items-center gap-3 px-4 py-3 rounded-xl border transition-all ${
-              isMe
-                ? 'bg-emerald-900/20 border-emerald-800'
-                : 'bg-gray-900 border-gray-800'
-            }`}
+            className={`card flex items-center gap-3 px-4 py-3 ${isMe ? '!border-sage-deep !bg-sage-soft' : ''}`}
           >
-            {/* Rank */}
-            <div className="w-7 text-center">
-              {i === 0 ? <span className="text-lg">🥇</span>
-               : i === 1 ? <span className="text-lg">🥈</span>
-               : i === 2 ? <span className="text-lg">🥉</span>
-               : <span className="text-sm text-gray-600 font-mono">#{i + 1}</span>}
+            <div className={`w-9 h-9 rounded-full grid place-items-center text-[15px] font-semibold shrink-0 ${medal[i] || 'bg-paper border border-line text-muted'}`}>
+              {i + 1}
             </div>
 
-            {/* Name + stats */}
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
-                <span className={`font-semibold text-sm truncate ${isMe ? 'text-emerald-400' : 'text-white'}`}>
-                  {user.name}
-                </span>
-                {isMe && <span className="text-xs text-emerald-700 shrink-0">you</span>}
+                <span className="font-semibold text-[17px] truncate text-ink">{user.name}</span>
+                {isMe && <span className="text-[13px] italic text-sage-deep shrink-0">you</span>}
               </div>
-              <div className="text-xs text-gray-600 mt-0.5">
-                {user.betsPlaced} bets · {winRate}% win rate
+              <div className="text-[13px] text-muted">
+                {user.betsPlaced} bets · {winRate}% won
               </div>
             </div>
 
-            {/* Balance + profit */}
             <div className="text-right shrink-0">
-              <div className="text-sm font-semibold text-white">{formatChips(user.balance)}</div>
-              <div className={`text-xs font-medium ${profit > 0 ? 'text-emerald-400' : profit < 0 ? 'text-rose-400' : 'text-gray-600'}`}>
+              <div className="text-[17px] font-semibold text-ink">{formatChips(user.balance)}</div>
+              <div className={`text-[13px] font-medium ${profit > 0 ? 'text-sage-deep' : profit < 0 ? 'text-lotus-deep' : 'text-muted'}`}>
                 {profit > 0 ? '+' : ''}{formatChips(profit)}
               </div>
             </div>

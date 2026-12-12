@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { CATEGORY_META } from '../lib/utils'
+import { CATEGORY_TONE } from './theme'
 import type { Market, MarketCategory } from '../types'
 
 interface Props {
@@ -42,18 +43,16 @@ export default function CreateMarketModal({ userName, onClose, onCreated }: Prop
   const noPrice = 100 - yesPrice
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 px-4 pb-4 sm:pb-0">
-      <div className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-sm overflow-hidden max-h-[90vh] overflow-y-auto">
-        {/* Header */}
-        <div className="px-5 py-4 border-b border-gray-800 flex items-center justify-between">
-          <h2 className="text-white font-bold text-base">Create a Market</h2>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-300 text-xl leading-none">×</button>
+    <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 px-4 pb-4 sm:pb-0">
+      <div className="bg-card border border-line rounded-3xl w-full max-w-sm overflow-hidden max-h-[90vh] overflow-y-auto shadow-xl">
+        <div className="px-5 pt-4 pb-3 border-b border-line flex items-center justify-between">
+          <h2 className="font-display italic font-semibold text-[26px] leading-none text-ink tracking-tight">New bet</h2>
+          <button onClick={onClose} aria-label="Close" className="text-muted hover:text-ink text-2xl leading-none min-w-11 min-h-11 -mr-3">×</button>
         </div>
 
         <form onSubmit={handleSubmit} className="px-5 py-4 space-y-4">
-          {/* Title */}
           <div>
-            <label className="text-xs text-gray-500 mb-1.5 block">Question *</label>
+            <label className="text-[14px] text-muted mb-1.5 block">The question</label>
             <input
               type="text"
               placeholder="e.g. The groom cries during the vows"
@@ -61,59 +60,55 @@ export default function CreateMarketModal({ userName, onClose, onCreated }: Prop
               onChange={e => setTitle(e.target.value)}
               maxLength={120}
               autoFocus
-              className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500 transition-colors text-sm"
+              className="w-full bg-paper border border-line rounded-2xl px-4 py-3 text-ink placeholder-muted/70 focus:outline-none focus:border-sage-deep focus:ring-2 focus:ring-sage text-[17px]"
             />
           </div>
 
-          {/* Description */}
           <div>
-            <label className="text-xs text-gray-500 mb-1.5 block">Details (optional)</label>
+            <label className="text-[14px] text-muted mb-1.5 block">What counts (optional)</label>
             <textarea
-              placeholder="Clarify what counts..."
+              placeholder="Clarify what counts…"
               value={description}
               onChange={e => setDescription(e.target.value)}
               maxLength={240}
               rows={2}
-              className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500 transition-colors text-sm resize-none"
+              className="w-full bg-paper border border-line rounded-2xl px-4 py-3 text-ink placeholder-muted/70 focus:outline-none focus:border-sage-deep focus:ring-2 focus:ring-sage text-[17px] resize-none"
             />
           </div>
 
-          {/* Category */}
           <div>
-            <label className="text-xs text-gray-500 mb-1.5 block">Category</label>
+            <label className="text-[14px] text-muted mb-1.5 block">Category</label>
             <div className="grid grid-cols-3 gap-2">
               {(Object.entries(CATEGORY_META) as [MarketCategory, typeof CATEGORY_META[string]][]).map(([key, m]) => (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setCategory(key)}
-                  className={`text-xs py-2 px-1 rounded-xl border transition-colors ${
+                  className={`text-[14px] min-h-11 px-1 rounded-full border transition-colors inline-flex items-center justify-center gap-1.5 ${
                     category === key
-                      ? 'bg-emerald-900/40 border-emerald-600 text-emerald-400'
-                      : 'bg-gray-800 border-gray-700 text-gray-500 hover:text-gray-300'
+                      ? 'bg-sage-soft border-sage-deep text-sage-deep font-medium'
+                      : 'bg-paper border-line text-muted hover:text-ink'
                   }`}
                 >
-                  {m.emoji} {m.label}
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: CATEGORY_TONE[key] }} />
+                  {m.label}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* YES Price slider */}
           <div>
-            <label className="text-xs text-gray-500 mb-1.5 block">
-              Set the line — how likely is YES?
-            </label>
+            <label className="text-[14px] text-muted mb-1.5 block">How likely is Yes?</label>
             <div className="grid grid-cols-2 gap-2 mb-3">
-              <div className="bg-emerald-900/30 border border-emerald-800 rounded-xl p-3 text-center">
-                <div className="text-xs text-emerald-600 mb-1">YES</div>
-                <div className="text-xl font-bold text-emerald-400">{yesPrice}%</div>
-                <div className="text-xs text-emerald-700">{yesPrice}¢/share</div>
+              <div className="bg-sage-soft border border-sage rounded-2xl p-3 text-center text-sage-deep">
+                <div className="text-[13px]">Yes</div>
+                <div className="text-2xl font-semibold">{yesPrice}%</div>
+                <div className="text-[13px] opacity-80">{yesPrice}¢ a share</div>
               </div>
-              <div className="bg-rose-900/30 border border-rose-800 rounded-xl p-3 text-center">
-                <div className="text-xs text-rose-600 mb-1">NO</div>
-                <div className="text-xl font-bold text-rose-400">{noPrice}%</div>
-                <div className="text-xs text-rose-700">{noPrice}¢/share</div>
+              <div className="bg-lotus-soft border border-[#f1b9c5] rounded-2xl p-3 text-center text-lotus-deep">
+                <div className="text-[13px]">No</div>
+                <div className="text-2xl font-semibold">{noPrice}%</div>
+                <div className="text-[13px] opacity-80">{noPrice}¢ a share</div>
               </div>
             </div>
             <input
@@ -122,23 +117,24 @@ export default function CreateMarketModal({ userName, onClose, onCreated }: Prop
               max="99"
               value={yesPrice}
               onChange={e => setYesPrice(Number(e.target.value))}
-              className="w-full accent-emerald-500"
+              className="w-full"
+              aria-label="Chance of Yes"
             />
-            <div className="flex justify-between text-xs text-gray-600 mt-1">
-              <span>Very unlikely</span>
+            <div className="flex justify-between text-[13px] text-muted mt-1.5">
+              <span>Unlikely</span>
               <span>50/50</span>
-              <span>Very likely</span>
+              <span>Likely</span>
             </div>
           </div>
 
-          {error && <p className="text-rose-400 text-sm">{error}</p>}
+          {error && <p className="text-lotus-deep text-[15px]">{error}</p>}
 
           <button
             type="submit"
             disabled={!title.trim() || loading}
-            className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:bg-gray-700 disabled:text-gray-500 text-white font-semibold py-3.5 rounded-xl transition-colors"
+            className="w-full bg-sage-deep hover:bg-[#3f5824] disabled:bg-line disabled:text-muted text-card text-[17px] font-medium py-3.5 rounded-2xl transition-colors"
           >
-            {loading ? 'Creating...' : 'Create Market'}
+            {loading ? 'Creating…' : 'Create bet'}
           </button>
         </form>
       </div>

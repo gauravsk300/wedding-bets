@@ -47,26 +47,24 @@ export default function BetModal({ market, side, user, onClose, onBetPlaced }: P
   }
 
   const isYes = side === 'yes'
+  const accent = isYes ? 'text-sage-deep' : 'text-lotus-deep'
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 px-4 pb-4 sm:pb-0">
-      <div className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-sm overflow-hidden">
-        {/* Header */}
-        <div className={`px-5 py-4 border-b border-gray-800 ${isYes ? 'bg-emerald-900/20' : 'bg-rose-900/20'}`}>
+    <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 px-4 pb-4 sm:pb-0">
+      <div className="bg-card border border-line rounded-3xl w-full max-w-sm overflow-hidden shadow-xl">
+        <div className={`px-5 py-4 border-b border-line ${isYes ? 'bg-sage-soft' : 'bg-lotus-soft'}`}>
           <div className="flex items-center justify-between mb-1">
-            <span className={`text-xs font-bold uppercase tracking-wider ${isYes ? 'text-emerald-400' : 'text-rose-400'}`}>
-              Betting {side.toUpperCase()}
+            <span className={`text-[15px] font-semibold ${accent}`}>
+              Betting {isYes ? 'Yes' : 'No'}
             </span>
-            <button onClick={onClose} className="text-gray-500 hover:text-gray-300 text-xl leading-none">×</button>
+            <button onClick={onClose} aria-label="Close" className="text-muted hover:text-ink text-2xl leading-none min-w-11 min-h-11 -mr-3">×</button>
           </div>
-          <p className="text-white font-medium text-sm leading-snug">{market.title}</p>
+          <p className="text-ink font-medium text-[17px] leading-snug">{market.title}</p>
         </div>
 
-        {/* Body */}
         <form onSubmit={handleSubmit} className="px-5 py-4 space-y-4">
-          {/* Amount input */}
           <div>
-            <label className="text-xs text-gray-500 mb-1.5 block">Amount (chips)</label>
+            <label className="text-[14px] text-muted mb-1.5 block">Amount (chips)</label>
             <div className="relative">
               <input
                 type="number"
@@ -76,24 +74,23 @@ export default function BetModal({ market, side, user, onClose, onBetPlaced }: P
                 value={amount}
                 onChange={e => setAmount(e.target.value)}
                 autoFocus
-                className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white text-lg font-semibold focus:outline-none focus:border-emerald-500 transition-colors pr-20"
+                className="w-full bg-paper border border-line rounded-2xl px-4 py-3 text-ink text-xl font-semibold focus:outline-none focus:border-sage-deep focus:ring-2 focus:ring-sage pr-20"
               />
               <button
                 type="button"
                 onClick={() => setAmount(String(user.balance))}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500 hover:text-gray-300 transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[14px] text-marigold-deep font-medium"
               >
-                MAX
+                All in
               </button>
             </div>
-            {/* Quick amounts */}
             <div className="flex gap-2 mt-2">
               {[50, 100, 250, 500].filter(v => v <= user.balance).map(v => (
                 <button
                   key={v}
                   type="button"
                   onClick={() => setAmount(String(v))}
-                  className="flex-1 text-xs bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white rounded-lg py-1.5 transition-colors"
+                  className="flex-1 text-[15px] bg-marigold-soft hover:bg-[#fbe3b5] text-marigold-deep rounded-full min-h-10 transition-colors"
                 >
                   {v}
                 </button>
@@ -101,42 +98,41 @@ export default function BetModal({ market, side, user, onClose, onBetPlaced }: P
             </div>
           </div>
 
-          {/* Payout breakdown */}
           {numAmount > 0 && (
-            <div className="bg-gray-800 rounded-xl p-3.5 space-y-2 text-sm">
+            <div className="bg-paper border border-line rounded-2xl p-3.5 space-y-1.5 text-[15px]">
               <div className="flex justify-between">
-                <span className="text-gray-500">Price per share</span>
-                <span className="text-white">{price}¢ ({calcMultiplier(price)})</span>
+                <span className="text-muted">Price</span>
+                <span className="text-ink">{price}¢ · pays {calcMultiplier(price)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500">Potential payout</span>
-                <span className="text-white font-semibold">{formatChips(payout)} chips</span>
+                <span className="text-muted">If you're right</span>
+                <span className="text-ink font-semibold">{formatChips(payout)} chips</span>
               </div>
-              <div className="flex justify-between border-t border-gray-700 pt-2">
-                <span className="text-gray-500">Potential profit</span>
-                <span className={`font-bold ${profit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+              <div className="flex justify-between border-t border-line pt-1.5">
+                <span className="text-muted">Profit</span>
+                <span className={`font-semibold ${profit >= 0 ? 'text-sage-deep' : 'text-lotus-deep'}`}>
                   +{formatChips(profit)} chips
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-500">Balance after</span>
-                <span className={afterBalance < 0 ? 'text-rose-400' : 'text-gray-400'}>
+                <span className="text-muted">Balance after</span>
+                <span className={afterBalance < 0 ? 'text-lotus-deep' : 'text-ink'}>
                   {formatChips(afterBalance)} chips
                 </span>
               </div>
             </div>
           )}
 
-          {error && <p className="text-rose-400 text-sm">{error}</p>}
+          {error && <p className="text-lotus-deep text-[15px]">{error}</p>}
 
           <button
             type="submit"
             disabled={!isValid || loading}
-            className={`w-full py-3.5 rounded-xl font-semibold text-white transition-colors disabled:bg-gray-700 disabled:text-gray-500 ${
-              isYes ? 'bg-emerald-500 hover:bg-emerald-400' : 'bg-rose-500 hover:bg-rose-400'
+            className={`w-full py-3.5 rounded-2xl text-[17px] font-medium text-card transition-colors disabled:bg-line disabled:text-muted ${
+              isYes ? 'bg-sage-deep hover:bg-[#3f5824]' : 'bg-lotus-deep hover:bg-[#8f2a41]'
             }`}
           >
-            {loading ? 'Placing...' : `Place ${side.toUpperCase()} Bet`}
+            {loading ? 'Placing…' : `Place ${isYes ? 'Yes' : 'No'} bet`}
           </button>
         </form>
       </div>

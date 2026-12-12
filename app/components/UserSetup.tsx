@@ -34,15 +34,13 @@ export default function UserSetup({ onJoin }: Props) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 flex items-center justify-center px-4">
-      <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <div className="text-5xl mb-4">💍</div>
-          <h1 className="text-3xl font-bold text-white mb-1">Wedding Bets</h1>
-          <p className="text-gray-400">Pick a name to claim your 1,000 chips</p>
-        </div>
+    <div className="min-h-screen bg-paper flex items-center justify-center px-5 py-8">
+      <div className="w-full max-w-sm text-center">
+        <img src="crest.webp" alt="R & G wedding crest, January 2027" className="w-64 max-w-[75%] h-auto mx-auto" />
+        <h1 className="font-display italic font-semibold text-[44px] leading-none text-ink mt-3 tracking-tight">Wedding Bets</h1>
+        <p className="text-muted text-[17px] mt-3 mb-6">Pick a name to claim your 1,000 chips</p>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3 text-left">
           <input
             type="text"
             placeholder="Your name or nickname"
@@ -50,20 +48,20 @@ export default function UserSetup({ onJoin }: Props) {
             onChange={e => setName(e.target.value)}
             maxLength={24}
             autoFocus
-            className="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3.5 text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 transition-colors text-base"
+            className="w-full bg-card border border-line rounded-2xl px-4 py-3.5 text-ink placeholder-muted/70 focus:outline-none focus:border-sage-deep focus:ring-2 focus:ring-sage text-[17px]"
           />
-          {error && <p className="text-rose-400 text-sm">{error}</p>}
+          {error && <p className="text-lotus-deep text-[15px]">{error}</p>}
           <button
             type="submit"
             disabled={!name.trim() || loading}
-            className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:bg-gray-700 disabled:text-gray-500 text-white font-semibold py-3.5 rounded-xl transition-colors text-base"
+            className="w-full bg-sage-deep hover:bg-[#3f5824] disabled:bg-line disabled:text-muted text-card text-[17px] font-medium py-3.5 rounded-2xl transition-colors"
           >
-            {loading ? 'Joining...' : "Let's Go →"}
+            {loading ? 'Joining…' : "Let's go →"}
           </button>
         </form>
 
-        <p className="text-center text-gray-600 text-sm mt-6">
-          Same name = same account. Share the app link with everyone.
+        <p className="text-muted text-[15px] italic mt-6">
+          Same name, same account. Share the link with every guest.
         </p>
       </div>
     </div>

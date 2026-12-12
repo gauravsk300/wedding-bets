@@ -27,41 +27,38 @@ export default function MyBets({ bets }: Props) {
 
   if (bets.length === 0) {
     return (
-      <div className="text-center py-16 text-gray-600">
-        <div className="text-4xl mb-3">🎲</div>
-        <p>No bets yet. Find a market and place your first bet!</p>
+      <div className="text-center py-16 text-muted italic">
+        <p>No bets yet. Find a market and place your first one!</p>
       </div>
     )
   }
 
   return (
     <div className="space-y-4">
-      {/* Stats row */}
       <div className="grid grid-cols-3 gap-2">
-        <div className="bg-gray-900 border border-gray-800 rounded-xl p-3 text-center">
-          <div className="text-xs text-gray-500 mb-1">Wagered</div>
-          <div className="text-sm font-semibold text-white">{formatChips(totalWagered)}</div>
+        <div className="card p-3 text-center">
+          <div className="text-[13px] text-muted">Wagered</div>
+          <div className="text-xl font-semibold text-ink">{formatChips(totalWagered)}</div>
         </div>
-        <div className="bg-gray-900 border border-gray-800 rounded-xl p-3 text-center">
-          <div className="text-xs text-gray-500 mb-1">Won</div>
-          <div className="text-sm font-semibold text-emerald-400">{formatChips(totalWon)}</div>
+        <div className="card p-3 text-center">
+          <div className="text-[13px] text-muted">Won</div>
+          <div className="text-xl font-semibold text-sage-deep">{formatChips(totalWon)}</div>
         </div>
-        <div className="bg-gray-900 border border-gray-800 rounded-xl p-3 text-center">
-          <div className="text-xs text-gray-500 mb-1">Net</div>
-          <div className={`text-sm font-semibold ${netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+        <div className="card p-3 text-center">
+          <div className="text-[13px] text-muted">Net</div>
+          <div className={`text-xl font-semibold ${netProfit >= 0 ? 'text-sage-deep' : 'text-lotus-deep'}`}>
             {netProfit >= 0 ? '+' : ''}{formatChips(netProfit)}
           </div>
         </div>
       </div>
 
-      {/* Filter tabs */}
-      <div className="flex gap-1">
+      <div className="flex gap-1 bg-marigold-soft rounded-full p-1">
         {(['all', 'pending', 'won', 'lost'] as Filter[]).map(f => (
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-              filter === f ? 'bg-gray-700 text-white' : 'text-gray-500 hover:text-gray-300'
+            className={`flex-1 min-h-10 text-[15px] rounded-full transition-colors ${
+              filter === f ? 'bg-card text-ink font-medium shadow-sm' : 'text-marigold-deep'
             }`}
           >
             {f.charAt(0).toUpperCase() + f.slice(1)}
@@ -69,45 +66,35 @@ export default function MyBets({ bets }: Props) {
         ))}
       </div>
 
-      {/* Bet list */}
       {filtered.length === 0 ? (
-        <p className="text-center text-gray-600 text-sm py-8">No {filter} bets</p>
+        <p className="text-center text-muted italic py-8">No {filter} bets</p>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {filtered.map(bet => (
-            <div
-              key={bet.id}
-              className={`bg-gray-900 border rounded-xl px-4 py-3 ${
-                bet.settled
-                  ? bet.won
-                    ? 'border-emerald-800/60'
-                    : 'border-rose-800/40 opacity-70'
-                  : 'border-gray-800'
-              }`}
-            >
-              <div className="flex items-start justify-between gap-2 mb-1">
-                <p className="text-white text-sm font-medium leading-snug flex-1">{bet.marketTitle}</p>
+            <div key={bet.id} className={`card px-4 py-3 ${bet.settled && !bet.won ? 'opacity-70' : ''}`}>
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-ink text-[17px] font-medium leading-snug flex-1">{bet.marketTitle}</p>
                 <StatusBadge bet={bet} />
               </div>
-              <div className="flex items-center justify-between text-xs text-gray-500 mt-2">
+              <div className="flex items-center justify-between text-[14px] text-muted mt-2">
                 <div className="flex items-center gap-2">
-                  <span className={`font-semibold ${bet.side === 'yes' ? 'text-emerald-400' : 'text-rose-400'}`}>
-                    {bet.side.toUpperCase()} @ {bet.price}¢
+                  <span className={`font-semibold ${bet.side === 'yes' ? 'text-sage-deep' : 'text-lotus-deep'}`}>
+                    {bet.side === 'yes' ? 'Yes' : 'No'} at {bet.price}¢
                   </span>
                   <span>·</span>
                   <span>{formatChips(bet.amount)} chips</span>
                 </div>
                 <div className="text-right">
                   {bet.settled && bet.won ? (
-                    <span className="text-emerald-400 font-semibold">+{formatChips((bet.winnings || 0) - bet.amount)}</span>
+                    <span className="text-sage-deep font-semibold">+{formatChips((bet.winnings || 0) - bet.amount)}</span>
                   ) : bet.settled ? (
-                    <span className="text-rose-400">-{formatChips(bet.amount)}</span>
+                    <span className="text-lotus-deep">-{formatChips(bet.amount)}</span>
                   ) : (
-                    <span className="text-gray-600">→ {formatChips(bet.payout)} if right</span>
+                    <span>→ {formatChips(bet.payout)} if right</span>
                   )}
                 </div>
               </div>
-              <div className="text-xs text-gray-700 mt-1">{timeAgo(bet.placedAt)}</div>
+              <div className="text-[13px] text-muted/80 mt-1">{timeAgo(bet.placedAt)}</div>
             </div>
           ))}
         </div>
@@ -118,10 +105,10 @@ export default function MyBets({ bets }: Props) {
 
 function StatusBadge({ bet }: { bet: Bet }) {
   if (!bet.settled) {
-    return <span className="text-xs bg-gray-800 text-gray-500 px-2 py-0.5 rounded-full shrink-0">Pending</span>
+    return <span className="text-[13px] bg-marigold-soft text-marigold-deep px-2.5 py-0.5 rounded-full shrink-0">Pending</span>
   }
   if (bet.won) {
-    return <span className="text-xs bg-emerald-900/40 text-emerald-400 px-2 py-0.5 rounded-full shrink-0">Won ✓</span>
+    return <span className="text-[13px] bg-sage-soft text-sage-deep px-2.5 py-0.5 rounded-full shrink-0">Won</span>
   }
-  return <span className="text-xs bg-rose-900/30 text-rose-500 px-2 py-0.5 rounded-full shrink-0">Lost</span>
+  return <span className="text-[13px] bg-lotus-soft text-lotus-deep px-2.5 py-0.5 rounded-full shrink-0">Lost</span>
 }

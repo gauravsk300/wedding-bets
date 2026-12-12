@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Prediction markets for the wedding weekend',
     start_url: '/',
     display: 'standalone',
-    background_color: '#030712',
-    theme_color: '#030712',
+    background_color: '#fbf8f1',
+    theme_color: '#fbf8f1',
     orientation: 'portrait',
     icons: [
       {

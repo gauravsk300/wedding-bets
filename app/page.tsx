@@ -95,8 +95,8 @@ export default function Home() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-950 flex items-center justify-center">
-        <div className="text-gray-600 text-sm">Loading...</div>
+      <div className="min-h-screen bg-paper flex items-center justify-center">
+        <div className="text-muted italic">Loading…</div>
       </div>
     )
   }
@@ -107,19 +107,18 @@ export default function Home() {
   const resolvedMarkets = markets.filter(m => m.status === 'resolved')
 
   return (
-    <div className="min-h-screen bg-gray-950">
+    <div className="min-h-screen bg-paper">
       <Header user={user} tab={tab} onTabChange={setTab} onCreateMarket={() => setShowCreate(true)} />
 
       <main className="max-w-2xl mx-auto px-4 py-4 pb-16">
         {tab === 'markets' && (
           <div className="space-y-3">
             {markets.length === 0 ? (
-              <div className="text-center py-16 text-gray-600">
-                <div className="text-4xl mb-3">🎲</div>
-                <p className="mb-4">No markets yet.</p>
+              <div className="text-center py-16 text-muted">
+                <p className="mb-4 italic">No bets on the board yet.</p>
                 <button
                   onClick={() => setShowCreate(true)}
-                  className="bg-emerald-500 hover:bg-emerald-400 text-white px-5 py-2.5 rounded-xl font-semibold transition-colors"
+                  className="bg-sage-deep hover:bg-[#3f5824] text-card px-5 min-h-11 rounded-full font-medium transition-colors"
                 >
                   Create the first one
                 </button>
@@ -141,7 +140,7 @@ export default function Home() {
                 )}
                 {resolvedMarkets.length > 0 && (
                   <div className="space-y-3">
-                    <p className="text-xs text-gray-600 px-1 pt-2">Resolved</p>
+                    <div className="text-center pt-4 pb-1"><span className="ribbon">Settled</span></div>
                     {resolvedMarkets.map(m => (
                       <MarketCard
                         key={m.id}
