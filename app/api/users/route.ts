@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { readDB, writeDB } from '../../lib/db'
-import { generateId } from '../../lib/utils'
+import { generateId, STARTING_BALANCE } from '../../lib/utils'
 
 export async function GET() {
   const db = readDB()
@@ -18,11 +18,13 @@ export async function POST(req: NextRequest) {
   const user = {
     id: generateId(),
     name: name.trim(),
-    balance: 1000,
+    balance: STARTING_BALANCE,
     totalWagered: 0,
     totalWon: 0,
     betsPlaced: 0,
     betsWon: 0,
+    bankReceived: STARTING_BALANCE,
+    refills: 0,
   }
   db.users.push(user)
   writeDB(db)

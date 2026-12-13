@@ -1,9 +1,9 @@
 'use client'
 
-import { formatChips } from '../lib/utils'
+import { formatShort } from '../lib/utils'
 import type { User } from '../types'
 
-type Tab = 'markets' | 'my-bets' | 'leaderboard'
+export type Tab = 'markets' | 'profile' | 'leaderboard'
 
 interface Props {
   user: User
@@ -25,12 +25,12 @@ export default function Header({ user, tab, onTabChange, onCreateMarket }: Props
             </div>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="text-right">
+            <button onClick={() => onTabChange('profile')} className="text-right min-h-11" aria-label="Your profile">
               <p className="text-[13px] text-muted leading-none">{user.name}</p>
-              <p className="text-base font-semibold text-marigold-deep leading-tight">
-                {formatChips(user.balance)} chips
+              <p className="text-[18px] font-semibold text-marigold-deep leading-tight tabular-nums">
+                {formatShort(user.balance)}
               </p>
-            </div>
+            </button>
             <button
               onClick={onCreateMarket}
               className="bg-sage-deep hover:bg-[#3f5824] text-card text-[15px] font-medium px-4 min-h-11 rounded-full transition-colors"
@@ -41,7 +41,7 @@ export default function Header({ user, tab, onTabChange, onCreateMarket }: Props
         </div>
 
         <nav className="flex gap-1 border-b border-line">
-          {(['markets', 'my-bets', 'leaderboard'] as Tab[]).map(t => (
+          {(['markets', 'profile', 'leaderboard'] as Tab[]).map(t => (
             <button
               key={t}
               onClick={() => onTabChange(t)}
@@ -51,7 +51,7 @@ export default function Header({ user, tab, onTabChange, onCreateMarket }: Props
                   : 'text-muted border-transparent hover:text-ink'
               }`}
             >
-              {t === 'markets' ? 'Markets' : t === 'my-bets' ? 'My Bets' : 'Leaderboard'}
+              {t === 'markets' ? 'Bets' : t === 'profile' ? 'Profile' : 'Leaderboard'}
             </button>
           ))}
         </nav>

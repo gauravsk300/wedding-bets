@@ -1,14 +1,15 @@
 'use client'
 
-import { formatChips } from '../lib/utils'
+import { formatShort } from '../lib/utils'
 import type { User } from '../types'
 
 interface Props {
   users: User[]
   currentUserId: string
+  onOpenProfile: (userId: string) => void
 }
 
-export default function Leaderboard({ users, currentUserId }: Props) {
+export default function Leaderboard({ users, currentUserId, onOpenProfile }: Props) {
   const sorted = [...users].sort((a, b) => {
     const profitA = a.totalWon - a.totalWagered
     const profitB = b.totalWon - b.totalWagered
@@ -34,9 +35,10 @@ export default function Leaderboard({ users, currentUserId }: Props) {
         const isMe = user.id === currentUserId
 
         return (
-          <div
+          <button
             key={user.id}
-            className={`card flex items-center gap-3 px-4 py-3 ${isMe ? '!border-sage-deep !bg-sage-soft' : ''}`}
+            onClick={() => onOpenProfile(user.id)}
+            className={`card w-full text-left flex items-center gap-3 px-4 py-3 hover:border-sage ${isMe ? '!border-sage-deep !bg-sage-soft' : ''}`}
           >
             <div className={`w-9 h-9 rounded-full grid place-items-center text-[15px] font-semibold shrink-0 ${medal[i] || 'bg-paper border border-line text-muted'}`}>
               {i + 1}
@@ -48,17 +50,17 @@ export default function Leaderboard({ users, currentUserId }: Props) {
                 {isMe && <span className="text-[13px] italic text-sage-deep shrink-0">you</span>}
               </div>
               <div className="text-[13px] text-muted">
-                {user.betsPlaced} bets · {winRate}% won
+                {user.betsPlaced} bets · {winRate}% won{user.refills ? ` · ${user.refills} ${user.refills === 1 ? 'shot' : 'shots'}` : ''}
               </div>
             </div>
 
             <div className="text-right shrink-0">
-              <div className="text-[17px] font-semibold text-ink">{formatChips(user.balance)}</div>
+              <div className="text-[17px] font-semibold text-ink">{formatShort(user.balance)}</div>
               <div className={`text-[13px] font-medium ${profit > 0 ? 'text-sage-deep' : profit < 0 ? 'text-lotus-deep' : 'text-muted'}`}>
-                {profit > 0 ? '+' : ''}{formatChips(profit)}
+                {profit > 0 ? '+' : ''}{formatShort(profit)}
               </div>
             </div>
-          </div>
+          </button>
         )
       })}
     </div>

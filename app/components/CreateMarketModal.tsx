@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { CATEGORY_META } from '../lib/utils'
+import { CATEGORY_META, formatLine, lineExample } from '../lib/utils'
 import { CATEGORY_TONE } from './theme'
 import type { Market, MarketCategory } from '../types'
 
@@ -102,13 +102,13 @@ export default function CreateMarketModal({ userName, onClose, onCreated }: Prop
             <div className="grid grid-cols-2 gap-2 mb-3">
               <div className="bg-sage-soft border border-sage rounded-2xl p-3 text-center text-sage-deep">
                 <div className="text-[13px]">Yes</div>
-                <div className="text-2xl font-semibold">{yesPrice}%</div>
-                <div className="text-[13px] opacity-80">{yesPrice}¢ a share</div>
+                <div className="text-2xl font-semibold tabular-nums">{formatLine(yesPrice)}</div>
+                <div className="text-[13px] opacity-80">{yesPrice}% · {lineExample(yesPrice)}</div>
               </div>
               <div className="bg-lotus-soft border border-[#f1b9c5] rounded-2xl p-3 text-center text-lotus-deep">
                 <div className="text-[13px]">No</div>
-                <div className="text-2xl font-semibold">{noPrice}%</div>
-                <div className="text-[13px] opacity-80">{noPrice}¢ a share</div>
+                <div className="text-2xl font-semibold tabular-nums">{formatLine(noPrice)}</div>
+                <div className="text-[13px] opacity-80">{noPrice}% · {lineExample(noPrice)}</div>
               </div>
             </div>
             <input

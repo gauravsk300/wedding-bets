@@ -42,4 +42,14 @@ export interface User {
   totalWon: number
   betsPlaced: number
   betsWon: number
+  bankReceived: number // starting money plus every refill from the bank
+  refills: number // how many shots they've taken for a refill
+}
+
+export interface Shot {
+  id: string
+  userId: string
+  userName: string
+  amount: number // rupees received for this shot
+  takenAt: number
 }

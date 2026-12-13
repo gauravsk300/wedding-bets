@@ -21,8 +21,42 @@ export function calcMultiplier(price: number): string {
   return (100 / price).toFixed(2) + 'x'
 }
 
+export const STARTING_BALANCE = 10_00_000 // ₹10 lakh
+export const REFILL_AMOUNT = 5_00_000 // ₹5 lakh per shot
+export const MIN_BET = 1_000
+
+// ₹10,00,000 (Indian digit grouping)
+export function formatRupees(n: number): string {
+  const sign = n < 0 ? '-' : ''
+  return sign + '₹' + Math.abs(Math.round(n)).toLocaleString('en-IN')
+}
+
+// ₹10L, ₹1.39L, ₹50K, ₹1.2Cr
+export function formatShort(n: number): string {
+  const sign = n < 0 ? '-' : ''
+  const a = Math.abs(n)
+  const trim = (x: number) => (Math.round(x * 100) / 100).toString()
+  if (a >= 1_00_00_000) return `${sign}₹${trim(a / 1_00_00_000)}Cr`
+  if (a >= 1_00_000) return `${sign}₹${trim(a / 1_00_000)}L`
+  if (a >= 1_000) return `${sign}₹${Math.round(a / 1_000)}K`
+  return `${sign}₹${Math.round(a)}`
+}
+
+// Traditional moneyline: favourites negative, underdogs positive
+export function formatLine(price: number): string {
+  if (price === 50) return 'EVEN'
+  if (price > 50) return '-' + Math.round((price * 100) / (100 - price))
+  return '+' + Math.round(((100 - price) * 100) / price)
+}
+
+// "₹1L → ₹1.39L"
+export function lineExample(price: number): string {
+  return `${formatShort(1_00_000)} → ${formatShort(calcPayout(1_00_000, price))}`
+}
+
+/** @deprecated kept for old imports */
 export function formatChips(n: number): string {
-  return n.toLocaleString()
+  return formatRupees(n)
 }
 
 export function timeAgo(ts: number): string {

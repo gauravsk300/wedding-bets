@@ -1,23 +1,33 @@
 import fs from 'fs'
 import path from 'path'
-import type { Market, Bet, User } from '../types'
+import type { Market, Bet, User, Shot } from '../types'
+import { STARTING_BALANCE } from './utils'
 
-const DB_PATH = path.join(process.cwd(), 'data', 'db.json')
+export const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data')
+export const SHOTS_DIR = path.join(DATA_DIR, 'shots')
+const DB_PATH = path.join(DATA_DIR, 'db.json')
 
 export interface DB {
   users: User[]
   markets: Market[]
   bets: Bet[]
+  shots: Shot[]
 }
 
 export function readDB(): DB {
   try {
     if (!fs.existsSync(DB_PATH)) {
-      return writeDB({ users: [], markets: seedMarkets(), bets: [] })
+      return writeDB({ users: [], markets: seedMarkets(), bets: [], shots: [] })
     }
-    return JSON.parse(fs.readFileSync(DB_PATH, 'utf-8'))
+    const db = JSON.parse(fs.readFileSync(DB_PATH, 'utf-8')) as DB
+    db.shots ||= []
+    for (const u of db.users) {
+      u.bankReceived ??= STARTING_BALANCE
+      u.refills ??= 0
+    }
+    return db
   } catch {
-    return { users: [], markets: seedMarkets(), bets: [] }
+    return { users: [], markets: seedMarkets(), bets: [], shots: [] }
   }
 }
 

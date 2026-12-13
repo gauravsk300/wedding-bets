@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { readDB, writeDB } from '../../lib/db'
-import { calcPayout, generateId } from '../../lib/utils'
+import { calcPayout, generateId, MIN_BET, formatRupees } from '../../lib/utils'
 
 export async function GET(req: NextRequest) {
   const userId = req.nextUrl.searchParams.get('userId')
@@ -14,12 +14,13 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const body = await req.json()
-  const { userId, marketId, side, amount } = body
+  const { userId, marketId, side } = body
+  const amount = Math.round(Number(body.amount))
 
   if (!userId || !marketId || !side || !amount) {
     return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
   }
-  if (amount < 1) return NextResponse.json({ error: 'Minimum bet is 1 chip' }, { status: 400 })
+  if (!Number.isFinite(amount) || amount < MIN_BET) return NextResponse.json({ error: `Minimum bet is ${formatRupees(MIN_BET)}` }, { status: 400 })
   if (side !== 'yes' && side !== 'no') {
     return NextResponse.json({ error: 'Side must be yes or no' }, { status: 400 })
   }
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
   if (market.status !== 'open') return NextResponse.json({ error: 'Market is closed' }, { status: 400 })
 
   if (user.balance < amount) {
-    return NextResponse.json({ error: 'Insufficient chips' }, { status: 400 })
+    return NextResponse.json({ error: 'Not enough rupees. Take a shot to get more from the bank!' }, { status: 400 })
   }
 
   const price = side === 'yes' ? market.yesPrice : 100 - market.yesPrice

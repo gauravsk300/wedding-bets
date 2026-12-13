@@ -1,6 +1,6 @@
 'use client'
 
-import { CATEGORY_META, calcMultiplier, formatChips, timeAgo } from '../lib/utils'
+import { CATEGORY_META, formatLine, formatShort, lineExample, timeAgo } from '../lib/utils'
 import { CATEGORY_TONE } from './theme'
 import type { Market, BetSide } from '../types'
 
@@ -26,7 +26,7 @@ export default function MarketCard({ market, onBet, onResolve }: Props) {
         </span>
         <div className="flex items-center gap-2">
           {market.totalVolume > 0 && (
-            <span className="text-[13px] text-muted">{formatChips(market.totalVolume)} chips in</span>
+            <span className="text-[13px] text-muted">{formatShort(market.totalVolume)} bet</span>
           )}
           {!isResolved && (
             <button
@@ -56,19 +56,23 @@ export default function MarketCard({ market, onBet, onResolve }: Props) {
         <div className="grid grid-cols-2 gap-2.5 mt-3">
           <button
             onClick={() => onBet(market, 'yes')}
-            className="bg-sage-soft hover:bg-sage border border-sage text-sage-deep rounded-2xl px-3 py-2.5 transition-colors"
+            className="bg-sage-soft hover:bg-sage border border-sage text-sage-deep rounded-2xl px-3.5 py-2.5 transition-colors"
           >
-            <div className="text-[13px] tracking-wide">Yes</div>
-            <div className="text-[26px] font-semibold leading-tight">{market.yesPrice}¢</div>
-            <div className="text-[13px] opacity-80">pays {calcMultiplier(market.yesPrice)}</div>
+            <div className="flex items-baseline justify-between">
+              <span className="text-[15px] font-medium">Yes</span>
+              <span className="text-[24px] font-semibold leading-tight tabular-nums">{formatLine(market.yesPrice)}</span>
+            </div>
+            <div className="text-[13px] opacity-80 text-left">{lineExample(market.yesPrice)}</div>
           </button>
           <button
             onClick={() => onBet(market, 'no')}
-            className="bg-lotus-soft hover:bg-[#f6cfd7] border border-[#f1b9c5] text-lotus-deep rounded-2xl px-3 py-2.5 transition-colors"
+            className="bg-lotus-soft hover:bg-[#f6cfd7] border border-[#f1b9c5] text-lotus-deep rounded-2xl px-3.5 py-2.5 transition-colors"
           >
-            <div className="text-[13px] tracking-wide">No</div>
-            <div className="text-[26px] font-semibold leading-tight">{noPrice}¢</div>
-            <div className="text-[13px] opacity-80">pays {calcMultiplier(noPrice)}</div>
+            <div className="flex items-baseline justify-between">
+              <span className="text-[15px] font-medium">No</span>
+              <span className="text-[24px] font-semibold leading-tight tabular-nums">{formatLine(noPrice)}</span>
+            </div>
+            <div className="text-[13px] opacity-80 text-left">{lineExample(noPrice)}</div>
           </button>
         </div>
       )}

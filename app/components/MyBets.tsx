@@ -1,16 +1,17 @@
 'use client'
 
 import { useState } from 'react'
-import { formatChips, timeAgo } from '../lib/utils'
+import { formatLine, formatShort, timeAgo } from '../lib/utils'
 import type { Bet } from '../types'
 
 type Filter = 'all' | 'pending' | 'won' | 'lost'
 
 interface Props {
   bets: Bet[]
+  isMe?: boolean
 }
 
-export default function MyBets({ bets }: Props) {
+export default function MyBets({ bets, isMe = true }: Props) {
   const [filter, setFilter] = useState<Filter>('all')
 
   const filtered = bets.filter(b => {
@@ -20,38 +21,17 @@ export default function MyBets({ bets }: Props) {
     return true
   }).sort((a, b) => b.placedAt - a.placedAt)
 
-  const totalWagered = bets.reduce((s, b) => s + b.amount, 0)
-  const totalWon = bets.filter(b => b.settled && b.won).reduce((s, b) => s + (b.winnings || 0), 0)
-  const totalLost = bets.filter(b => b.settled && !b.won).reduce((s, b) => s + b.amount, 0)
-  const netProfit = totalWon - (totalWagered - bets.filter(b => !b.settled).reduce((s, b) => s + b.amount, 0))
 
   if (bets.length === 0) {
     return (
       <div className="text-center py-16 text-muted italic">
-        <p>No bets yet. Find a market and place your first one!</p>
+        <p>{isMe ? 'No bets yet. Find a market and place your first one!' : 'No bets yet.'}</p>
       </div>
     )
   }
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-2">
-        <div className="card p-3 text-center">
-          <div className="text-[13px] text-muted">Wagered</div>
-          <div className="text-xl font-semibold text-ink">{formatChips(totalWagered)}</div>
-        </div>
-        <div className="card p-3 text-center">
-          <div className="text-[13px] text-muted">Won</div>
-          <div className="text-xl font-semibold text-sage-deep">{formatChips(totalWon)}</div>
-        </div>
-        <div className="card p-3 text-center">
-          <div className="text-[13px] text-muted">Net</div>
-          <div className={`text-xl font-semibold ${netProfit >= 0 ? 'text-sage-deep' : 'text-lotus-deep'}`}>
-            {netProfit >= 0 ? '+' : ''}{formatChips(netProfit)}
-          </div>
-        </div>
-      </div>
-
       <div className="flex gap-1 bg-marigold-soft rounded-full p-1">
         {(['all', 'pending', 'won', 'lost'] as Filter[]).map(f => (
           <button
@@ -79,18 +59,18 @@ export default function MyBets({ bets }: Props) {
               <div className="flex items-center justify-between text-[14px] text-muted mt-2">
                 <div className="flex items-center gap-2">
                   <span className={`font-semibold ${bet.side === 'yes' ? 'text-sage-deep' : 'text-lotus-deep'}`}>
-                    {bet.side === 'yes' ? 'Yes' : 'No'} at {bet.price}¢
+                    {bet.side === 'yes' ? 'Yes' : 'No'} at {formatLine(bet.price)}
                   </span>
                   <span>·</span>
-                  <span>{formatChips(bet.amount)} chips</span>
+                  <span>{formatShort(bet.amount)}</span>
                 </div>
                 <div className="text-right">
                   {bet.settled && bet.won ? (
-                    <span className="text-sage-deep font-semibold">+{formatChips((bet.winnings || 0) - bet.amount)}</span>
+                    <span className="text-sage-deep font-semibold">+{formatShort((bet.winnings || 0) - bet.amount)}</span>
                   ) : bet.settled ? (
-                    <span className="text-lotus-deep">-{formatChips(bet.amount)}</span>
+                    <span className="text-lotus-deep">-{formatShort(bet.amount)}</span>
                   ) : (
-                    <span>→ {formatChips(bet.payout)} if right</span>
+                    <span>→ {formatShort(bet.payout)} if right</span>
                   )}
                 </div>
               </div>

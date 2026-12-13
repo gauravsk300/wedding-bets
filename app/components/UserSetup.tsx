@@ -38,7 +38,7 @@ export default function UserSetup({ onJoin }: Props) {
       <div className="w-full max-w-sm text-center">
         <img src="crest.webp" alt="R & G wedding crest, January 2027" className="w-64 max-w-[75%] h-auto mx-auto" />
         <h1 className="font-display italic font-semibold text-[44px] leading-none text-ink mt-3 tracking-tight">Wedding Bets</h1>
-        <p className="text-muted text-[17px] mt-3 mb-6">Pick a name to claim your 1,000 chips</p>
+        <p className="text-muted text-[17px] mt-3 mb-6">Pick a name to claim your ₹10 lakh</p>
 
         <form onSubmit={handleSubmit} className="space-y-3 text-left">
           <input
