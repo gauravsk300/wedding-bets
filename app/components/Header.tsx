@@ -28,7 +28,7 @@ export default function Header({ user, tab, onTabChange, onCreateMarket }: Props
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
             <button onClick={() => onTabChange('profile')} className="text-right min-h-11" aria-label="Your profile">
-              <p className="text-[13px] text-muted leading-none">{user.name}</p>
+              <p className="text-[13px] text-muted leading-none max-w-[7rem] truncate">{user.name.split(' ')[0]}</p>
               <p className="text-[18px] font-semibold text-marigold-deep leading-tight tabular-nums">
                 {formatShort(user.balance)}
               </p>

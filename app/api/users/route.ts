@@ -9,9 +9,14 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}))
-  // "  priya   s " -> "priya s"; matching ignores case so the same name always logs into the same account
-  const name = String(body?.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 24)
-  if (!name) return NextResponse.json({ error: 'Name required' }, { status: 400 })
+  // Accounts are keyed on first + last name. Spacing and capitals are ignored,
+  // so "priya  shah" logs back into "Priya Shah".
+  const tidy = (v: unknown) => String(v ?? '').trim().replace(/\s+/g, ' ')
+  const raw = body?.firstName !== undefined ? `${tidy(body.firstName)} ${tidy(body.lastName)}` : tidy(body?.name)
+  const name = tidy(raw).slice(0, 40)
+  if (name.split(' ').length < 2) {
+    return NextResponse.json({ error: 'Please enter your first and last name' }, { status: 400 })
+  }
 
   const db = readDB()
   const existing = db.users.find(u => u.name.toLowerCase() === name.toLowerCase())
