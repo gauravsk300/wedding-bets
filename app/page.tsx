@@ -12,6 +12,7 @@ import ShotCamera from './components/ShotCamera'
 import BankCard from './components/BankCard'
 import { MIN_BET } from './lib/utils'
 import UserSetup from './components/UserSetup'
+import Photos from './components/Photos'
 import type { Market, User, BetSide } from './types'
 
 
@@ -28,18 +29,54 @@ export default function Home() {
   const [viewingId, setViewingId] = useState<string | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
 
-  // Restore user from localStorage
+  // Restore the session saved on this phone, and check it against the server:
+  // if the account isn't found by id, log back in by name so balances and bets stay with the person.
   useEffect(() => {
-    const saved = localStorage.getItem('wedding-bets-user')
-    if (saved) {
-      try {
-        setUser(JSON.parse(saved))
-      } catch {
-        localStorage.removeItem('wedding-bets-user')
-      }
+    let saved: User | null = null
+    try {
+      const raw = localStorage.getItem('wedding-bets-user')
+      if (raw) saved = JSON.parse(raw)
+    } catch {
+      localStorage.removeItem('wedding-bets-user')
     }
-    setLoading(false)
+    if (!saved?.id || !saved.name) {
+      setLoading(false)
+      return
+    }
+    const s = saved
+    ;(async () => {
+      try {
+        const res = await fetch('/api/users')
+        const all: User[] = res.ok ? await res.json() : []
+        let fresh = all.find(u => u.id === s.id)
+        if (!fresh) {
+          const r = await fetch('/api/users', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: s.name }),
+          })
+          if (r.ok) fresh = await r.json()
+        }
+        if (fresh) {
+          setUser(fresh)
+          localStorage.setItem('wedding-bets-user', JSON.stringify(fresh))
+        } else {
+          setUser(s)
+        }
+      } catch {
+        setUser(s) // offline: show what we had
+      } finally {
+        setLoading(false)
+      }
+    })()
   }, [])
+
+  function logout() {
+    localStorage.removeItem('wedding-bets-user')
+    setUser(null)
+    setTab('markets')
+    setViewingId(null)
+  }
 
   const fetchData = useCallback(async (currentUser: User | null) => {
     if (!currentUser) return
@@ -180,8 +217,10 @@ export default function Home() {
         )}
 
         {tab === 'profile' && (
-          <Profile user={user} isMe refreshKey={refreshKey} onOpenBank={() => setShowBank(true)} />
+          <Profile user={user} isMe refreshKey={refreshKey} onOpenBank={() => setShowBank(true)} onLogout={logout} />
         )}
+
+        {tab === 'photos' && <Photos />}
 
         {tab === 'leaderboard' && !viewingId && (
           <Leaderboard

@@ -8,16 +8,18 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const { name } = await req.json()
-  if (!name?.trim()) return NextResponse.json({ error: 'Name required' }, { status: 400 })
+  const body = await req.json().catch(() => ({}))
+  // "  priya   s " -> "priya s"; matching ignores case so the same name always logs into the same account
+  const name = String(body?.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 24)
+  if (!name) return NextResponse.json({ error: 'Name required' }, { status: 400 })
 
   const db = readDB()
-  const existing = db.users.find(u => u.name.toLowerCase() === name.trim().toLowerCase())
+  const existing = db.users.find(u => u.name.toLowerCase() === name.toLowerCase())
   if (existing) return NextResponse.json(existing)
 
   const user = {
     id: generateId(),
-    name: name.trim(),
+    name,
     balance: STARTING_BALANCE,
     totalWagered: 0,
     totalWon: 0,

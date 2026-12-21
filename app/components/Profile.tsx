@@ -11,9 +11,10 @@ interface Props {
   refreshKey: number
   onOpenBank: () => void
   onBack?: () => void
+  onLogout?: () => void
 }
 
-export default function Profile({ user, isMe, refreshKey, onOpenBank, onBack }: Props) {
+export default function Profile({ user, isMe, refreshKey, onOpenBank, onBack, onLogout }: Props) {
   const [bets, setBets] = useState<Bet[]>([])
   const [shots, setShots] = useState<Shot[]>([])
   const [open, setOpen] = useState<Shot | null>(null)
@@ -90,6 +91,14 @@ export default function Profile({ user, isMe, refreshKey, onOpenBank, onBack }: 
         <div className="text-center mb-3"><span className="ribbon">{isMe ? 'Your bets' : `${user.name}'s bets`}</span></div>
         <MyBets bets={bets} isMe={isMe} />
       </section>
+
+      {isMe && onLogout && (
+        <div className="text-center pt-2">
+          <button onClick={onLogout} className="text-[15px] text-muted underline underline-offset-4 min-h-11">
+            Not {user.name}? Switch player
+          </button>
+        </div>
+      )}
 
       {open && (
         <button onClick={() => setOpen(null)} className="fixed inset-0 z-50 bg-ink/80 grid place-items-center p-6" aria-label="Close photo">
