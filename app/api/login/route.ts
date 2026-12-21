@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { readDB, writeDB } from '../../lib/db'
-import { checkPin, displayName, nameKey, onGuestList, publicUser, setPin, startSession, tidyName, validPin } from '../../lib/auth'
+import { checkPin, displayName, findAccount, guestMatch, isAdminName, publicUser, setPin, startSession, tidyName, validPin } from '../../lib/auth'
+import { compact } from '../../lib/guests'
+import { syncGuestSheet } from '../../lib/sheetSync'
 import { generateId, STARTING_BALANCE } from '../../lib/utils'
 import type { StoredUser } from '../../types'
 
@@ -17,24 +19,47 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Please enter your first and last name' }, { status: 400 })
   }
 
-  const db = readDB()
-  if (!onGuestList(db, name)) {
+  let db = readDB()
+  let match = guestMatch(db, name)
+
+  // Not found? The RSVP sheet may have new names since the last sync
+  if (match?.kind === 'none' && db.settings.sheet && Date.now() - (db.settings.sheet.syncedAt ?? 0) > 2 * 60_000) {
+    try {
+      await syncGuestSheet(db)
+      writeDB(db)
+      db = readDB()
+      match = guestMatch(db, name)
+    } catch {
+      // keep the list we have
+    }
+  }
+
+  if (match?.kind === 'ambiguous') {
     return NextResponse.json(
-      { error: `"${name}" isn't on the guest list. Check the spelling matches your invite, or ask Gaurav or Roshni to add you.` },
+      { error: `Did you mean ${match.options.join(' or ')}? Please type your name exactly as on your invite.` },
+      { status: 409 },
+    )
+  }
+  if (match?.kind === 'none' && !isAdminName(db, name)) {
+    return NextResponse.json(
+      { error: `We couldn't find "${name}" on the guest list. Try your name as it appears on your invite, or ask Gaurav or Roshni to add you.` },
       { status: 403 },
     )
   }
 
-  let user = db.users.find(u => nameKey(u.name) === nameKey(name))
+  const key = match?.kind === 'match' ? match.key : compact(name)
+  let user = findAccount(db, name, key)
+  if (user && !user.guestKey && match?.kind === 'match') user.guestKey = key
 
   // New player, or an older account that never set a PIN
   if (!user || !user.pinHash) {
-    if (pin === undefined) return NextResponse.json({ step: 'create-pin', name: user?.name ?? displayName(db, name), existing: !!user })
+    if (pin === undefined) return NextResponse.json({ step: 'create-pin', name: user?.name ?? displayName(name), existing: !!user })
     if (!validPin(pin)) return NextResponse.json({ error: 'Your PIN must be 4 digits' }, { status: 400 })
     if (!user) {
       user = {
         id: generateId(),
-        name: displayName(db, name),
+        name: displayName(name),
+        guestKey: key,
         balance: STARTING_BALANCE,
         totalWagered: 0,
         totalWon: 0,

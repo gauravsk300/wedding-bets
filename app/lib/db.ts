@@ -15,7 +15,10 @@ export interface Session {
 
 export interface Settings {
   adminKeys: string[] // lower-case full names
-  guests: string[] // guest list, as typed by an admin; empty = anyone can join
+  guests: string[] // everyone allowed in: sheetGuests + extraGuests. Empty = anyone can join
+  sheetGuests?: string[] // pulled from the RSVP sheet
+  extraGuests?: string[] // added by hand in the Admin tab
+  sheet?: { url: string; tab: string; column: string; syncedAt?: number; count?: number }
 }
 
 export interface DB {

@@ -51,6 +51,7 @@ export interface User {
 
 // Stored on the server only; never sent to the browser
 export interface StoredUser extends User {
+  guestKey?: string // the guest-list entry this account belongs to
   pinHash?: string
   pinSalt?: string
   failedPins?: number

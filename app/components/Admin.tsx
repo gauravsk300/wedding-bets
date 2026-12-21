@@ -12,7 +12,11 @@ interface Props {
 
 export default function Admin({ me, users, onChanged }: Props) {
   const [text, setText] = useState('')
-  const [saved, setSaved] = useState<string[] | null>(null)
+  const [savedExtra, setSavedExtra] = useState<string[] | null>(null)
+  const [total, setTotal] = useState(0)
+  const [sheetCount, setSheetCount] = useState(0)
+  const [sheet, setSheet] = useState({ url: '', tab: 'RoshGaurav - RSVP', column: 'E', syncedAt: 0 })
+  const [skipped, setSkipped] = useState<string[]>([])
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
@@ -21,9 +25,40 @@ export default function Admin({ me, users, onChanged }: Props) {
   useEffect(() => {
     fetch('/api/admin/guests')
       .then(r => (r.ok ? r.json() : null))
-      .then(d => { if (d) { setSaved(d.guests); setText(d.guests.join('\n')) } })
+      .then(d => {
+        if (!d) return
+        setTotal(d.guests.length)
+        setSheetCount(d.sheetCount)
+        setSavedExtra(d.extra)
+        setText(d.extra.join('\n'))
+        setSheet({ url: d.sheet.url || '', tab: d.sheet.tab || '', column: d.sheet.column || 'E', syncedAt: d.sheet.syncedAt || 0 })
+      })
       .catch(() => {})
   }, [])
+
+  async function syncSheet() {
+    setBusy('sheet')
+    setError('')
+    setNote('')
+    try {
+      const res = await fetch('/api/admin/guests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: sheet.url, tab: sheet.tab, column: sheet.column }),
+      })
+      const d = await res.json()
+      if (!res.ok) throw new Error(d.error || 'Failed')
+      setTotal(d.guests.length)
+      setSheetCount(d.sheetCount)
+      setSkipped(d.skipped)
+      setSheet(s => ({ ...s, syncedAt: d.sheet.syncedAt }))
+      setNote(`Pulled ${d.sheetCount} names from the sheet.`)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong')
+    } finally {
+      setBusy('')
+    }
+  }
 
   async function saveGuests() {
     setBusy('guests')
@@ -37,10 +72,11 @@ export default function Admin({ me, users, onChanged }: Props) {
       })
       const d = await res.json()
       if (!res.ok) throw new Error(d.error || 'Failed')
-      setSaved(d.guests)
-      setText(d.guests.join('\n'))
+      setSavedExtra(d.extra)
+      setText(d.extra.join('\n'))
+      setTotal(d.guests.length)
       setNote(
-        `Saved ${d.guests.length} ${d.guests.length === 1 ? 'guest' : 'guests'}.` +
+        `Saved ${d.extra.length} extra ${d.extra.length === 1 ? 'guest' : 'guests'}.` +
         (d.skipped.length ? ` Skipped ${d.skipped.join(', ')}: first and last name needed.` : ''),
       )
     } catch (e) {
@@ -74,8 +110,6 @@ export default function Admin({ me, users, onChanged }: Props) {
     }
   }
 
-  const listCount = text.split(/[\n,]+/).map(s => s.trim()).filter(Boolean).length
-  const dirty = saved !== null && text.trim() !== saved.join('\n').trim()
   const shown = [...users]
     .filter(u => u.name.toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a, b) => Number(!!b.isAdmin) - Number(!!a.isAdmin) || a.name.localeCompare(b.name))
@@ -95,31 +129,69 @@ export default function Admin({ me, users, onChanged }: Props) {
         <div>
           <p className="text-[18px] font-semibold text-ink">Guest list</p>
           <p className="text-[15px] text-muted mt-0.5">
-            {saved && saved.length > 0
-              ? `${saved.length} guests. Only these names (and admins) can join.`
-              : 'Empty, so anyone can join right now. Paste your guest list to lock it down.'}
+            {total > 0
+              ? `${total} guests can join (plus admins). Names are matched forgivingly: spacing, capitals and small typos are fine.`
+              : 'Empty, so anyone can join right now. Link the RSVP sheet to lock it down.'}
           </p>
         </div>
-        <label htmlFor="guest-list" className="sr-only">Guest list, one full name per line</label>
-        <textarea
-          id="guest-list"
-          value={text}
-          onChange={e => setText(e.target.value)}
-          rows={8}
-          placeholder={'One full name per line, e.g.\nPriya Shah\nRahul Mehta'}
-          className="w-full bg-paper border border-line rounded-2xl px-4 py-3 text-ink placeholder-muted/70 focus:outline-none focus:border-sage-deep focus:ring-2 focus:ring-sage text-[16px] leading-relaxed"
-        />
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[14px] text-muted">{listCount} {listCount === 1 ? 'name' : 'names'}</span>
-          <button
-            onClick={saveGuests}
-            disabled={!dirty || busy === 'guests'}
-            className="bg-sage-deep hover:bg-[#3f5824] disabled:bg-line disabled:text-muted text-card text-[16px] font-medium px-5 min-h-11 rounded-full"
-          >
-            {busy === 'guests' ? 'Saving…' : 'Save guest list'}
-          </button>
+
+        <div className="bg-paper border border-line rounded-2xl p-3.5 space-y-2.5">
+          <p className="text-[16px] font-semibold text-ink">From the RSVP sheet</p>
+          <div>
+            <label htmlFor="sheet-url" className="text-[14px] text-muted">Google Sheet link (shared as &ldquo;anyone with the link&rdquo;)</label>
+            <input id="sheet-url" type="url" value={sheet.url} onChange={e => setSheet(s => ({ ...s, url: e.target.value }))}
+              placeholder="https://docs.google.com/spreadsheets/d/…" className="w-full bg-paper border border-line rounded-xl px-3 min-h-11 text-ink text-[16px] focus:outline-none focus:border-sage-deep focus:ring-2 focus:ring-sage mt-1" />
+          </div>
+          <div className="grid grid-cols-[1fr_5.5rem] gap-2">
+            <div>
+              <label htmlFor="sheet-tab" className="text-[14px] text-muted">Tab</label>
+              <input id="sheet-tab" value={sheet.tab} onChange={e => setSheet(s => ({ ...s, tab: e.target.value }))} className="w-full bg-paper border border-line rounded-xl px-3 min-h-11 text-ink text-[16px] focus:outline-none focus:border-sage-deep focus:ring-2 focus:ring-sage mt-1" />
+            </div>
+            <div>
+              <label htmlFor="sheet-col" className="text-[14px] text-muted">Column</label>
+              <input id="sheet-col" value={sheet.column} maxLength={1} onChange={e => setSheet(s => ({ ...s, column: e.target.value.toUpperCase() }))} className="w-full bg-paper border border-line rounded-xl px-3 min-h-11 text-ink text-[16px] focus:outline-none focus:border-sage-deep focus:ring-2 focus:ring-sage mt-1 text-center" />
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[14px] text-muted">
+              {sheet.syncedAt ? `${sheetCount} names · synced ${new Date(sheet.syncedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : 'Not synced yet'}
+            </span>
+            <button
+              onClick={syncSheet}
+              disabled={!sheet.url || !sheet.tab || busy === 'sheet'}
+              className="bg-sage-deep hover:bg-[#3f5824] disabled:bg-line disabled:text-muted text-card text-[16px] font-medium px-5 min-h-11 rounded-full shrink-0"
+            >
+              {busy === 'sheet' ? 'Syncing…' : sheet.syncedAt ? 'Sync again' : 'Sync from sheet'}
+            </button>
+          </div>
+          <p className="text-[14px] text-muted italic">
+            Notes like &ldquo;(Dad)&rdquo; or &ldquo;- Kid 1&rdquo; are dropped. If someone new RSVPs, they can join straight away: the app re-checks the sheet when it doesn&apos;t recognise a name.
+          </p>
+          {skipped.length > 0 && (
+            <p className="text-[14px] text-marigold-deep">Skipped (need a first and last name): {skipped.join(', ')}</p>
+          )}
         </div>
-        <p className="text-[14px] text-muted italic">Names must match how guests type them (capitals don&apos;t matter).</p>
+
+        <div className="space-y-2">
+          <label htmlFor="guest-list" className="text-[16px] font-semibold text-ink block">Extra guests (not on the sheet)</label>
+          <textarea
+            id="guest-list"
+            value={text}
+            onChange={e => setText(e.target.value)}
+            rows={4}
+            placeholder={'One full name per line, e.g.\nPriya Shah'}
+            className="w-full bg-paper border border-line rounded-2xl px-4 py-3 text-ink placeholder-muted/70 focus:outline-none focus:border-sage-deep focus:ring-2 focus:ring-sage text-[16px] leading-relaxed"
+          />
+          <div className="flex justify-end">
+            <button
+              onClick={saveGuests}
+              disabled={savedExtra === null || text.trim() === savedExtra.join('\n').trim() || busy === 'guests'}
+              className="bg-sage-deep hover:bg-[#3f5824] disabled:bg-line disabled:text-muted text-card text-[16px] font-medium px-5 min-h-11 rounded-full"
+            >
+              {busy === 'guests' ? 'Saving…' : 'Save extra guests'}
+            </button>
+          </div>
+        </div>
       </section>
 
       <section className="space-y-2.5">

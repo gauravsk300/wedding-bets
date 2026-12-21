@@ -1,11 +1,12 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import { formatShort } from '../lib/utils'
 import type { User } from '../types'
 
-export type Tab = 'markets' | 'photos' | 'profile' | 'leaderboard' | 'admin'
+export type Tab = 'markets' | 'schedule' | 'photos' | 'profile' | 'leaderboard' | 'admin'
 
-const TAB_LABEL: Record<Tab, string> = { markets: 'Bets', photos: 'Photos', profile: 'Profile', leaderboard: 'Leaderboard', admin: 'Admin' }
+const TAB_LABEL: Record<Tab, string> = { markets: 'Bets', schedule: 'Schedule', photos: 'Photos', profile: 'Profile', leaderboard: 'Leaderboard', admin: 'Admin' }
 
 interface Props {
   user: User
@@ -15,6 +16,10 @@ interface Props {
 }
 
 export default function Header({ user, tab, onTabChange, onCreateMarket }: Props) {
+  const navRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    navRef.current?.querySelector<HTMLElement>('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [tab])
   return (
     <header className="bg-paper/95 backdrop-blur sticky top-0 z-10">
       <div className="max-w-2xl mx-auto px-4">
@@ -42,11 +47,12 @@ export default function Header({ user, tab, onTabChange, onCreateMarket }: Props
           </div>
         </div>
 
-        <nav className="flex gap-1 border-b border-line overflow-x-auto [scrollbar-width:none]">
-          {(['markets', 'photos', 'profile', 'leaderboard', ...(user.isAdmin ? ['admin'] : [])] as Tab[]).map(t => (
+        <nav ref={navRef} className="flex gap-1 border-b border-line overflow-x-auto [scrollbar-width:none]">
+          {(['markets', 'schedule', 'photos', 'profile', 'leaderboard', ...(user.isAdmin ? ['admin'] : [])] as Tab[]).map(t => (
             <button
               key={t}
               onClick={() => onTabChange(t)}
+              aria-current={tab === t ? 'page' : undefined}
               className={`px-3 min-h-11 text-[16px] whitespace-nowrap shrink-0 transition-colors border-b-2 -mb-px ${
                 tab === t
                   ? 'text-ink border-lotus font-medium'

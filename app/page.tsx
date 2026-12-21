@@ -14,6 +14,7 @@ import { MIN_BET } from './lib/utils'
 import UserSetup from './components/UserSetup'
 import Photos from './components/Photos'
 import Admin from './components/Admin'
+import Schedule from './components/Schedule'
 import type { Market, User, BetSide } from './types'
 
 
@@ -187,6 +188,8 @@ export default function Home() {
         {tab === 'profile' && (
           <Profile user={user} isMe refreshKey={refreshKey} onOpenBank={() => setShowBank(true)} onLogout={logout} />
         )}
+
+        {tab === 'schedule' && <Schedule />}
 
         {tab === 'photos' && <Photos />}
 

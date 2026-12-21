@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { readDB, writeDB } from '../../../../lib/db'
 import { currentUser, forbidden, isAdmin, nameKey, publicUser, unauthorized } from '../../../../lib/auth'
+import { compact, matchGuest } from '../../../../lib/guests'
 
 // Admin actions on one player: reset their PIN, or make / unmake an admin
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -21,10 +22,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     user.lockedUntil = undefined
     db.sessions = db.sessions.filter(s => s.userId !== user.id) // log them out everywhere
   } else if (action === 'make-admin') {
-    if (!db.settings.adminKeys.includes(key)) db.settings.adminKeys.push(key)
+    if (!isAdmin(db, user)) db.settings.adminKeys.push(key)
   } else if (action === 'remove-admin') {
     if (user.id === me.id) return NextResponse.json({ error: "You can't remove yourself as admin" }, { status: 400 })
-    db.settings.adminKeys = db.settings.adminKeys.filter(k => k !== key)
+    db.settings.adminKeys = db.settings.adminKeys.filter(k => {
+      if (compact(k) === compact(user.name)) return false
+      const m = matchGuest(db.settings.guests, k)
+      return !(m.kind === 'match' && user.guestKey && m.key === user.guestKey)
+    })
   } else {
     return NextResponse.json({ error: 'Unknown action' }, { status: 400 })
   }

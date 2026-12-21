@@ -17,12 +17,12 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-  title: 'Wedding Bets 💍',
-  description: 'Prediction markets for the wedding weekend',
+  title: 'Wedding Bets',
+  description: "Roshni & Gaurav's wedding: bets, schedule and photos",
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'Wedding Bets',
+    title: 'R & G',
   },
   icons: {
     apple: '/apple-touch-icon.png',

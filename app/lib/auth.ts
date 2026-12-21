@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import type { DB } from './db'
 import type { StoredUser, User } from '../types'
+import { compact, matchGuest, type GuestMatch } from './guests'
 
 export const SESSION_COOKIE = 'wb_session'
 const SESSION_DAYS = 60
@@ -10,20 +11,37 @@ const SESSION_DAYS = 60
 export const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
 export const tidyName = (name: string) => name.trim().replace(/\s+/g, ' ')
 
-export function isAdmin(db: DB, user: { name: string }) {
-  return db.settings.adminKeys.includes(nameKey(user.name))
+// Admin names are matched the same forgiving way as the guest list
+export function isAdminName(db: DB, name: string) {
+  const c = compact(name)
+  return db.settings.adminKeys.some(k => compact(k) === c)
 }
 
-export function onGuestList(db: DB, name: string) {
-  if (db.settings.guests.length === 0) return true // no list yet: open to everyone
-  const key = nameKey(name)
-  return db.settings.adminKeys.includes(key) || db.settings.guests.some(g => nameKey(g) === key)
+export function isAdmin(db: DB, user: { name: string; guestKey?: string }) {
+  if (isAdminName(db, user.name)) return true
+  if (!user.guestKey) return false
+  return db.settings.adminKeys.some(k => {
+    const m = matchGuest(db.settings.guests, k)
+    return m.kind === 'match' && m.key === user.guestKey
+  })
+}
+
+// null = no guest list yet, so anyone may join
+export function guestMatch(db: DB, name: string): GuestMatch | null {
+  if (db.settings.guests.length === 0) return null
+  return matchGuest(db.settings.guests, name)
+}
+
+// The account that belongs to this name, if any
+export function findAccount(db: DB, name: string, key: string) {
+  const c = compact(name)
+  return db.users.find(u => (u.guestKey ?? compact(u.name)) === key || compact(u.name) === c)
 }
 
 // What the browser is allowed to see about a player
 export function publicUser(db: DB, u: StoredUser): User {
-  const { pinHash, pinSalt, failedPins, lockedUntil, ...rest } = u
-  void pinSalt; void failedPins; void lockedUntil
+  const { pinHash, pinSalt, failedPins, lockedUntil, guestKey, ...rest } = u
+  void pinSalt; void failedPins; void lockedUntil; void guestKey
   return { ...rest, isAdmin: isAdmin(db, u), hasPin: !!pinHash }
 }
 
@@ -73,12 +91,9 @@ export async function currentUser(db: DB): Promise<StoredUser | null> {
 export const unauthorized = () => NextResponse.json({ error: 'Please log in again' }, { status: 401 })
 export const forbidden = () => NextResponse.json({ error: 'Only admins can do that' }, { status: 403 })
 
-// How a new account's name is stored: the guest list's spelling if it's on the
-// list, else each word capitalised ("priya shah" -> "Priya Shah")
-export function displayName(db: DB, name: string) {
-  const key = nameKey(name)
-  const listed = db.settings.guests.find(g => nameKey(g) === key)
-  if (listed) return tidyName(listed)
+// How a new account's name is shown: as they typed it, with each word
+// capitalised ("priya shah" -> "Priya Shah")
+export function displayName(name: string) {
   return tidyName(name)
     .split(' ')
     .map(w => (w === w.toLowerCase() || w === w.toUpperCase() ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w))
