@@ -28,7 +28,7 @@ export default function CreateMarketModal({ userName, onClose, onCreated }: Prop
       const res = await fetch('/api/markets', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, description, category, yesPrice, creator: userName }),
+        body: JSON.stringify({ title, description, category, yesPrice }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Failed')

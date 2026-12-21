@@ -13,6 +13,7 @@ import BankCard from './components/BankCard'
 import { MIN_BET } from './lib/utils'
 import UserSetup from './components/UserSetup'
 import Photos from './components/Photos'
+import Admin from './components/Admin'
 import type { Market, User, BetSide } from './types'
 
 
@@ -29,50 +30,18 @@ export default function Home() {
   const [viewingId, setViewingId] = useState<string | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
 
-  // Restore the session saved on this phone, and check it against the server:
-  // if the account isn't found by id, log back in by name so balances and bets stay with the person.
+  // The server keeps each phone logged in with a cookie; ask it who we are
   useEffect(() => {
-    let saved: User | null = null
-    try {
-      const raw = localStorage.getItem('wedding-bets-user')
-      if (raw) saved = JSON.parse(raw)
-    } catch {
-      localStorage.removeItem('wedding-bets-user')
-    }
-    if (!saved?.id || !saved.name) {
-      setLoading(false)
-      return
-    }
-    const s = saved
-    ;(async () => {
-      try {
-        const res = await fetch('/api/users')
-        const all: User[] = res.ok ? await res.json() : []
-        let fresh = all.find(u => u.id === s.id)
-        if (!fresh) {
-          const r = await fetch('/api/users', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: s.name }),
-          })
-          if (r.ok) fresh = await r.json()
-        }
-        if (fresh) {
-          setUser(fresh)
-          localStorage.setItem('wedding-bets-user', JSON.stringify(fresh))
-        } else {
-          setUser(s)
-        }
-      } catch {
-        setUser(s) // offline: show what we had
-      } finally {
-        setLoading(false)
-      }
-    })()
+    try { localStorage.removeItem('wedding-bets-user') } catch {} // old, pre-PIN sessions
+    fetch('/api/me')
+      .then(r => (r.ok ? r.json() : null))
+      .then(u => { if (u) setUser(u) })
+      .catch(() => {})
+      .finally(() => setLoading(false))
   }, [])
 
-  function logout() {
-    localStorage.removeItem('wedding-bets-user')
+  async function logout() {
+    await fetch('/api/logout', { method: 'POST' }).catch(() => {})
     setUser(null)
     setTab('markets')
     setViewingId(null)
@@ -81,21 +50,21 @@ export default function Home() {
   const fetchData = useCallback(async (currentUser: User | null) => {
     if (!currentUser) return
     try {
-      const [marketsRes, usersRes] = await Promise.all([
+      const [meRes, marketsRes, usersRes] = await Promise.all([
+        fetch('/api/me'),
         fetch('/api/markets'),
         fetch('/api/users'),
       ])
-      if (marketsRes.ok) setMarkets(await marketsRes.json())
-      if (usersRes.ok) {
-        const allUsers: User[] = await usersRes.json()
-        setUsers(allUsers)
-        // Keep local user balance in sync
-        const fresh = allUsers.find(u => u.id === currentUser.id)
-        if (fresh) {
-          setUser(prev => (prev && JSON.stringify(prev) === JSON.stringify(fresh) ? prev : fresh))
-          localStorage.setItem('wedding-bets-user', JSON.stringify(fresh))
-        }
+      if (meRes.status === 401) {
+        setUser(null) // logged out elsewhere, e.g. an admin reset their PIN
+        return
       }
+      if (meRes.ok) {
+        const fresh: User = await meRes.json()
+        setUser(prev => (prev && JSON.stringify(prev) === JSON.stringify(fresh) ? prev : fresh))
+      }
+      if (marketsRes.ok) setMarkets(await marketsRes.json())
+      if (usersRes.ok) setUsers(await usersRes.json())
     } catch {
       // silently ignore network errors during polling
     }
@@ -113,12 +82,10 @@ export default function Home() {
 
   function handleJoin(newUser: User) {
     setUser(newUser)
-    localStorage.setItem('wedding-bets-user', JSON.stringify(newUser))
   }
 
   function handleBetPlaced(updatedUser: User) {
     setUser(updatedUser)
-    localStorage.setItem('wedding-bets-user', JSON.stringify(updatedUser))
     setBetTarget(null)
     setRefreshKey(k => k + 1)
     fetchData(updatedUser)
@@ -126,7 +93,6 @@ export default function Home() {
 
   function handleRefilled(updatedUser: User) {
     setUser(updatedUser)
-    localStorage.setItem('wedding-bets-user', JSON.stringify(updatedUser))
     setShowBank(false)
     setBetTarget(null)
     setRefreshKey(k => k + 1)
@@ -192,6 +158,7 @@ export default function Home() {
                         market={m}
                         onBet={(market, side) => setBetTarget({ market, side })}
                         onResolve={setResolveTarget}
+                        isAdmin={!!user.isAdmin}
                         currentUserId={user.id}
                       />
                     ))}
@@ -206,6 +173,7 @@ export default function Home() {
                         market={m}
                         onBet={(market, side) => setBetTarget({ market, side })}
                         onResolve={setResolveTarget}
+                        isAdmin={!!user.isAdmin}
                         currentUserId={user.id}
                       />
                     ))}
@@ -221,6 +189,10 @@ export default function Home() {
         )}
 
         {tab === 'photos' && <Photos />}
+
+        {tab === 'admin' && user.isAdmin && (
+          <Admin me={user} users={users} onChanged={() => fetchData(user)} />
+        )}
 
         {tab === 'leaderboard' && !viewingId && (
           <Leaderboard
@@ -273,6 +245,12 @@ export default function Home() {
           resolverName={user.name}
           onClose={() => setResolveTarget(null)}
           onResolved={handleMarketResolved}
+          onDeleted={id => {
+            setMarkets(prev => prev.filter(m => m.id !== id))
+            setResolveTarget(null)
+            setRefreshKey(k => k + 1)
+            fetchData(user)
+          }}
         />
       )}
     </div>

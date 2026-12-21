@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { readDB, writeDB } from '../../lib/db'
 import { calcPayout, generateId, MIN_BET, formatRupees } from '../../lib/utils'
+import { currentUser, publicUser, unauthorized } from '../../lib/auth'
 
 export async function GET(req: NextRequest) {
   const userId = req.nextUrl.searchParams.get('userId')
@@ -14,10 +15,10 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const body = await req.json()
-  const { userId, marketId, side } = body
+  const { marketId, side } = body
   const amount = Math.round(Number(body.amount))
 
-  if (!userId || !marketId || !side || !amount) {
+  if (!marketId || !side || !amount) {
     return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
   }
   if (!Number.isFinite(amount) || amount < MIN_BET) return NextResponse.json({ error: `Minimum bet is ${formatRupees(MIN_BET)}` }, { status: 400 })
@@ -26,8 +27,8 @@ export async function POST(req: NextRequest) {
   }
 
   const db = readDB()
-  const user = db.users.find(u => u.id === userId)
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 })
+  const user = await currentUser(db)
+  if (!user) return unauthorized()
 
   const market = db.markets.find(m => m.id === marketId)
   if (!market) return NextResponse.json({ error: 'Market not found' }, { status: 404 })
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest) {
     id: generateId(),
     marketId,
     marketTitle: market.title,
-    userId,
+    userId: user.id,
     userName: user.name,
     side,
     amount,
@@ -63,5 +64,5 @@ export async function POST(req: NextRequest) {
 
   db.bets.push(bet)
   writeDB(db)
-  return NextResponse.json({ bet, user }, { status: 201 })
+  return NextResponse.json({ bet, user: publicUser(db, user) }, { status: 201 })
 }

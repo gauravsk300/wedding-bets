@@ -1,16 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { readDB, writeDB } from '../../../../lib/db'
 import type { BetSide } from '../../../../types'
+import { currentUser, forbidden, isAdmin, unauthorized } from '../../../../lib/auth'
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const { result, resolvedBy } = await req.json()
+  const { result } = await req.json()
 
   if (result !== 'yes' && result !== 'no') {
     return NextResponse.json({ error: 'result must be yes or no' }, { status: 400 })
   }
 
   const db = readDB()
+  const me = await currentUser(db)
+  if (!me) return unauthorized()
+  if (!isAdmin(db, me)) return forbidden()
   const marketIdx = db.markets.findIndex(m => m.id === id)
   if (marketIdx === -1) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
@@ -21,7 +25,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   market.status = 'resolved'
   market.result = result as BetSide
-  market.resolvedBy = resolvedBy
+  market.resolvedBy = me.name
   market.resolvedAt = Date.now()
 
   // Settle all bets for this market

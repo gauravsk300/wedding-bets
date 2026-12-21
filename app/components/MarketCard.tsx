@@ -9,9 +9,10 @@ interface Props {
   onBet: (market: Market, side: BetSide) => void
   onResolve: (market: Market) => void
   currentUserId: string
+  isAdmin?: boolean
 }
 
-export default function MarketCard({ market, onBet, onResolve }: Props) {
+export default function MarketCard({ market, onBet, onResolve, isAdmin }: Props) {
   const meta = CATEGORY_META[market.category]
   const tone = CATEGORY_TONE[market.category] || '#7a7264'
   const noPrice = 100 - market.yesPrice
@@ -28,14 +29,13 @@ export default function MarketCard({ market, onBet, onResolve }: Props) {
           {market.totalVolume > 0 && (
             <span className="text-[13px] text-muted">{formatShort(market.totalVolume)} bet</span>
           )}
-          {!isResolved && (
+          {isAdmin && (
             <button
               onClick={() => onResolve(market)}
-              className="text-muted hover:text-ink min-w-11 min-h-8 -mr-2 text-lg leading-none"
-              title="Settle this bet"
-              aria-label="Settle this bet"
+              className="text-[13px] text-marigold-deep bg-marigold-soft rounded-full px-3 min-h-8"
+              aria-label="Admin options for this bet"
             >
-              ···
+              Admin
             </button>
           )}
         </div>

@@ -7,6 +7,7 @@ export interface Market {
   title: string
   description?: string
   creator: string
+  creatorId?: string
   createdAt: number
   category: MarketCategory
   yesPrice: number // 1–99: creator-set probability for YES
@@ -44,6 +45,16 @@ export interface User {
   betsWon: number
   bankReceived: number // starting money plus every refill from the bank
   refills: number // how many shots they've taken for a refill
+  isAdmin?: boolean // filled in by the server from the admin list
+  hasPin?: boolean
+}
+
+// Stored on the server only; never sent to the browser
+export interface StoredUser extends User {
+  pinHash?: string
+  pinSalt?: string
+  failedPins?: number
+  lockedUntil?: number
 }
 
 export interface Shot {

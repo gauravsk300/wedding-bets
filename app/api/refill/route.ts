@@ -3,6 +3,7 @@ import path from 'path'
 import { NextRequest, NextResponse } from 'next/server'
 import { readDB, writeDB, SHOTS_DIR } from '../../lib/db'
 import { generateId, MIN_BET, REFILL_AMOUNT } from '../../lib/utils'
+import { currentUser, publicUser, unauthorized } from '../../lib/auth'
 
 const MAX_BYTES = 8 * 1024 * 1024
 
@@ -14,9 +15,7 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ error: 'Send the photo as a form upload' }, { status: 400 })
   }
-  const userId = String(form.get('userId') || '')
   const photo = form.get('photo')
-  if (!userId) return NextResponse.json({ error: 'Missing user' }, { status: 400 })
   if (!(photo instanceof Blob) || photo.size === 0) {
     return NextResponse.json({ error: 'Take a photo of your shot first' }, { status: 400 })
   }
@@ -24,8 +23,8 @@ export async function POST(req: NextRequest) {
   if (photo.size > MAX_BYTES) return NextResponse.json({ error: 'Photo is too large' }, { status: 400 })
 
   const db = readDB()
-  const user = db.users.find(u => u.id === userId)
-  if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 })
+  const user = await currentUser(db)
+  if (!user) return unauthorized()
   if (user.balance >= MIN_BET) {
     return NextResponse.json({ error: 'The bank only pays out once you are out of rupees' }, { status: 400 })
   }
@@ -40,5 +39,5 @@ export async function POST(req: NextRequest) {
   user.bankReceived += REFILL_AMOUNT
   user.refills += 1
   writeDB(db)
-  return NextResponse.json({ shot, user }, { status: 201 })
+  return NextResponse.json({ shot, user: publicUser(db, user) }, { status: 201 })
 }

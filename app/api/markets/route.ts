@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { readDB, writeDB } from '../../lib/db'
 import { generateId } from '../../lib/utils'
 import type { MarketCategory } from '../../types'
+import { currentUser, unauthorized } from '../../lib/auth'
+import { findBadWord } from '../../lib/profanity'
 
 export async function GET() {
   const db = readDB()
@@ -9,20 +11,27 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const db = readDB()
+  const me = await currentUser(db)
+  if (!me) return unauthorized()
+
   const body = await req.json()
-  const { title, description, category, yesPrice, creator } = body
+  const { title, description, category, yesPrice } = body
 
   if (!title?.trim()) return NextResponse.json({ error: 'Title required' }, { status: 400 })
-  if (!creator?.trim()) return NextResponse.json({ error: 'Creator required' }, { status: 400 })
+  if (findBadWord(`${title} ${description ?? ''}`)) {
+    return NextResponse.json({ error: "Let's keep it family-friendly. Please reword your bet." }, { status: 400 })
+  }
   if (!yesPrice || yesPrice < 1 || yesPrice > 99) {
     return NextResponse.json({ error: 'YES price must be 1–99' }, { status: 400 })
   }
 
   const market = {
     id: generateId(),
-    title: title.trim(),
-    description: description?.trim() || undefined,
-    creator: creator.trim(),
+    title: String(title).trim().slice(0, 120),
+    description: String(description ?? '').trim().slice(0, 240) || undefined,
+    creator: me.name,
+    creatorId: me.id,
     createdAt: Date.now(),
     category: (category || 'misc') as MarketCategory,
     yesPrice: Number(yesPrice),
@@ -31,7 +40,6 @@ export async function POST(req: NextRequest) {
     totalVolume: 0,
   }
 
-  const db = readDB()
   db.markets.unshift(market)
   writeDB(db)
   return NextResponse.json(market, { status: 201 })

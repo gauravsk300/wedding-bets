@@ -3,9 +3,9 @@
 import { formatShort } from '../lib/utils'
 import type { User } from '../types'
 
-export type Tab = 'markets' | 'photos' | 'profile' | 'leaderboard'
+export type Tab = 'markets' | 'photos' | 'profile' | 'leaderboard' | 'admin'
 
-const TAB_LABEL: Record<Tab, string> = { markets: 'Bets', photos: 'Photos', profile: 'Profile', leaderboard: 'Leaderboard' }
+const TAB_LABEL: Record<Tab, string> = { markets: 'Bets', photos: 'Photos', profile: 'Profile', leaderboard: 'Leaderboard', admin: 'Admin' }
 
 interface Props {
   user: User
@@ -43,7 +43,7 @@ export default function Header({ user, tab, onTabChange, onCreateMarket }: Props
         </div>
 
         <nav className="flex gap-1 border-b border-line overflow-x-auto [scrollbar-width:none]">
-          {(['markets', 'photos', 'profile', 'leaderboard'] as Tab[]).map(t => (
+          {(['markets', 'photos', 'profile', 'leaderboard', ...(user.isAdmin ? ['admin'] : [])] as Tab[]).map(t => (
             <button
               key={t}
               onClick={() => onTabChange(t)}

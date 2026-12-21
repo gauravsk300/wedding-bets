@@ -1,39 +1,64 @@
 import fs from 'fs'
 import path from 'path'
-import type { Market, Bet, User, Shot } from '../types'
+import type { Market, Bet, StoredUser, Shot } from '../types'
 import { STARTING_BALANCE } from './utils'
 
 export const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data')
 export const SHOTS_DIR = path.join(DATA_DIR, 'shots')
 const DB_PATH = path.join(DATA_DIR, 'db.json')
 
+export interface Session {
+  token: string
+  userId: string
+  createdAt: number
+}
+
+export interface Settings {
+  adminKeys: string[] // lower-case full names
+  guests: string[] // guest list, as typed by an admin; empty = anyone can join
+}
+
 export interface DB {
-  users: User[]
+  users: StoredUser[]
   markets: Market[]
   bets: Bet[]
   shots: Shot[]
+  sessions: Session[]
+  settings: Settings
+}
+
+const DEFAULT_ADMINS = (process.env.ADMIN_NAMES || 'Gaurav Kumar,Roshni Ram Mohan')
+  .split(',').map(n => n.trim().replace(/\s+/g, ' ').toLowerCase()).filter(Boolean)
+
+function emptyDB(): DB {
+  return { users: [], markets: seedMarkets(), bets: [], shots: [], sessions: [], settings: { adminKeys: DEFAULT_ADMINS, guests: [] } }
 }
 
 export function readDB(): DB {
   try {
     if (!fs.existsSync(DB_PATH)) {
-      return writeDB({ users: [], markets: seedMarkets(), bets: [], shots: [] })
+      return writeDB(emptyDB())
     }
     const db = JSON.parse(fs.readFileSync(DB_PATH, 'utf-8')) as DB
     db.shots ||= []
+    db.sessions ||= []
+    db.settings ||= { adminKeys: DEFAULT_ADMINS, guests: [] }
     for (const u of db.users) {
       u.bankReceived ??= STARTING_BALANCE
       u.refills ??= 0
     }
     return db
   } catch {
-    return { users: [], markets: seedMarkets(), bets: [], shots: [] }
+    return emptyDB()
   }
 }
 
 export function writeDB(data: DB): DB {
   fs.mkdirSync(path.dirname(DB_PATH), { recursive: true })
-  fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2))
+  // write to a temp file then rename, so a crash mid-write never leaves a broken db.json
+  const tmp = DB_PATH + '.tmp'
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2))
+  fs.renameSync(tmp, DB_PATH)
   return data
 }
 
