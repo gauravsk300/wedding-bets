@@ -115,7 +115,7 @@ export default function Admin({ me, users, onChanged }: Props) {
     }
   }
 
-  async function act(u: User, action: 'reset-pin' | 'make-admin' | 'remove-admin') {
+  async function act(u: User, action: 'reset-pin' | 'reset-username' | 'make-admin' | 'remove-admin') {
     setBusy(u.id + action)
     setError('')
     setNote('')
@@ -130,6 +130,7 @@ export default function Admin({ me, users, onChanged }: Props) {
       if (action !== 'reset-pin') fetch('/api/admin/admins').then(r => (r.ok ? r.json() : admins)).then(setAdmins).catch(() => {})
       setNote(
         action === 'reset-pin' ? `${u.name}'s PIN is cleared. They'll pick a new one next time they log in.` :
+        action === 'reset-username' ? `${u.name}'s username is cleared. They'll be asked for a new one.` :
         action === 'make-admin' ? `${u.name} is now an admin.` : `${u.name} is no longer an admin.`,
       )
       onChanged()
@@ -141,7 +142,7 @@ export default function Admin({ me, users, onChanged }: Props) {
   }
 
   const shown = [...users]
-    .filter(u => u.name.toLowerCase().includes(query.trim().toLowerCase()))
+    .filter(u => `${u.name} ${u.username ?? ''}`.toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a, b) => Number(!!b.isAdmin) - Number(!!a.isAdmin) || a.name.localeCompare(b.name))
 
   return (
@@ -297,7 +298,7 @@ export default function Admin({ me, users, onChanged }: Props) {
                   {u.isAdmin && <span className="ml-2 text-[13px] font-normal bg-marigold-soft text-marigold-deep rounded-full px-2 py-0.5 align-middle">admin</span>}
                 </p>
                 <p className="text-[13px] text-muted">
-                  {formatShort(u.balance)} · {u.betsPlaced} bets · {u.hasPin ? 'PIN set' : 'No PIN yet'}
+                  {u.username ? `@ ${u.username}` : 'No username yet'} · {formatShort(u.balance)} · {u.betsPlaced} bets · {u.hasPin ? 'PIN set' : 'No PIN yet'}
                 </p>
               </div>
             </div>
@@ -308,6 +309,13 @@ export default function Admin({ me, users, onChanged }: Props) {
                 className="text-[14px] border border-line bg-paper text-ink rounded-full px-3.5 min-h-10 disabled:text-muted/60"
               >
                 Reset PIN
+              </button>
+              <button
+                onClick={() => act(u, 'reset-username')}
+                disabled={!u.username || !!busy}
+                className="text-[14px] border border-line bg-paper text-ink rounded-full px-3.5 min-h-10 disabled:text-muted/60"
+              >
+                Reset username
               </button>
               {me.isOwner && !u.isOwner && (u.isAdmin ? (
                 <button

@@ -12,9 +12,10 @@ interface Props {
   onOpenBank: () => void
   onBack?: () => void
   onLogout?: () => void
+  onEditUsername?: () => void
 }
 
-export default function Profile({ user, isMe, refreshKey, onOpenBank, onBack, onLogout }: Props) {
+export default function Profile({ user, isMe, refreshKey, onOpenBank, onBack, onLogout, onEditUsername }: Props) {
   const [bets, setBets] = useState<Bet[]>([])
   const [shots, setShots] = useState<Shot[]>([])
   const [open, setOpen] = useState<Shot | null>(null)
@@ -51,7 +52,13 @@ export default function Profile({ user, isMe, refreshKey, onOpenBank, onBack, on
       )}
 
       <div className="text-center">
-        <p className="font-display italic font-semibold text-[32px] leading-none text-ink tracking-tight">{user.name}</p>
+        <p className="font-display italic font-semibold text-[32px] leading-none text-ink tracking-tight break-words">{user.username || user.name}</p>
+        {user.username && <p className="text-[16px] text-muted mt-1.5">{user.name}</p>}
+        {isMe && onEditUsername && (
+          <button onClick={onEditUsername} className="text-[14px] text-sage-deep underline underline-offset-4 min-h-9">
+            Change username
+          </button>
+        )}
         <p className="text-[14px] text-muted mt-2">Balance</p>
         <p className="text-[40px] font-semibold text-marigold-deep leading-none tabular-nums">{formatShort(user.balance)}</p>
       </div>
@@ -88,7 +95,7 @@ export default function Profile({ user, isMe, refreshKey, onOpenBank, onBack, on
       )}
 
       <section>
-        <div className="text-center mb-3"><span className="ribbon">{isMe ? 'Your bets' : `${user.name}'s bets`}</span></div>
+        <div className="text-center mb-3"><span className="ribbon">{isMe ? 'Your bets' : `${user.username || user.name}'s bets`}</span></div>
         <MyBets bets={bets} isMe={isMe} />
       </section>
 

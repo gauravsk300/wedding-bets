@@ -33,3 +33,20 @@ export function findBadWord(text: string): string | null {
   for (const w of joined.split(/[^a-z]+/)) if (w.length > 2 && SET.has(w)) return w
   return null
 }
+
+// Words that are never innocent inside a longer word, so usernames like
+// "fuckboi" or "bigchutiya" are caught. Short or ambiguous words (cock, dick,
+// lund, gand…) are left out here so "cocktailqueen" or "Lundgren" still pass.
+const STEMS = [
+  'fuck', 'fuk', 'shit', 'cunt', 'bitch', 'whore', 'slut', 'nigg', 'fagg', 'faggot', 'retard', 'rapist', 'porn',
+  'pussy', 'asshole', 'wanker', 'dildo', 'blowjob', 'jizz', 'motherf',
+  'chutiya', 'chutiye', 'madarchod', 'maderchod', 'behenchod', 'bhenchod', 'bhosd', 'gandu', 'randi', 'haramzad', 'haramkhor', 'lauda', 'lavda', 'jhaat',
+]
+
+// Stricter check for usernames: whole words plus the stems above anywhere
+export function findBadUsername(text: string): string | null {
+  const word = findBadWord(text)
+  if (word) return word
+  const squashed = normalise(text).replace(/[^a-z]/g, '')
+  return STEMS.find(s => squashed.includes(s)) ?? null
+}

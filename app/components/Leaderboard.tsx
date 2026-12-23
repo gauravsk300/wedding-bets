@@ -46,7 +46,10 @@ export default function Leaderboard({ users, currentUserId, onOpenProfile }: Pro
 
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-semibold text-[17px] truncate text-ink">{user.name}</span>
+                <span className="text-[17px] truncate text-ink">
+                  <span className="font-semibold">{user.username || user.name}</span>
+                  {user.username && <span className="text-muted"> ({user.name})</span>}
+                </span>
                 {isMe && <span className="text-[13px] italic text-sage-deep shrink-0">you</span>}
               </div>
               <div className="text-[13px] text-muted">

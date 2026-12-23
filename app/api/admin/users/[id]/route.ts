@@ -3,7 +3,7 @@ import { readDB, writeDB } from '../../../../lib/db'
 import { currentUser, forbidden, isAdmin, isOwner, ownersOnly, publicUser, unauthorized } from '../../../../lib/auth'
 import { compact, matchGuest } from '../../../../lib/guests'
 
-// Admin actions on one player: reset their PIN (any admin), or make / unmake
+// Admin actions on one player: reset their PIN or username (any admin), or make / unmake
 // an admin (bride and groom only)
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -21,6 +21,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     user.failedPins = 0
     user.lockedUntil = undefined
     db.sessions = db.sessions.filter(s => s.userId !== user.id) // log them out everywhere
+  } else if (action === 'reset-username') {
+    user.username = undefined // they'll be asked for a new one next time they open the app
   } else if (action === 'make-admin') {
     if (!isOwner(db, me)) return ownersOnly()
     if (!isAdmin(db, user)) db.settings.adminKeys.push(user.name)

@@ -38,6 +38,7 @@ export interface Bet {
 export interface User {
   id: string
   name: string
+  username?: string // fun display name, shown as "username (Real Name)"
   balance: number
   totalWagered: number
   totalWon: number

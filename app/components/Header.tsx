@@ -27,13 +27,13 @@ export default function Header({ user, tab, onTabChange, onCreateMarket }: Props
           <div className="flex items-center gap-2.5 min-w-0">
             <img src="crest-sm.webp" alt="" className="w-11 h-auto shrink-0" />
             <div className="min-w-0">
-              <div className="font-display italic font-semibold text-[25px] leading-none text-ink whitespace-nowrap tracking-tight">Wedding Bets</div>
+              <div className="font-display italic font-semibold text-[22px] min-[380px]:text-[25px] leading-none text-ink whitespace-nowrap tracking-tight">Wedding Bets</div>
               <div className="text-[13px] text-muted mt-1 whitespace-nowrap">R &amp; G · Jan 2027</div>
             </div>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
             <button onClick={() => onTabChange('profile')} className="text-right min-h-11" aria-label="Your profile">
-              <p className="text-[13px] text-muted leading-none max-w-[7rem] truncate">{user.name.split(' ')[0]}</p>
+              <p className="text-[13px] text-muted leading-none">Balance</p>
               <p className="text-[18px] font-semibold text-marigold-deep leading-tight tabular-nums">
                 {formatShort(user.balance)}
               </p>

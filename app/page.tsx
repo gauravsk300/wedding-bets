@@ -15,6 +15,7 @@ import UserSetup from './components/UserSetup'
 import Photos from './components/Photos'
 import Admin from './components/Admin'
 import Schedule from './components/Schedule'
+import UsernameSetup from './components/UsernameSetup'
 import type { Market, User, BetSide } from './types'
 
 
@@ -30,6 +31,7 @@ export default function Home() {
   const [showBank, setShowBank] = useState(false)
   const [viewingId, setViewingId] = useState<string | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
+  const [editingUsername, setEditingUsername] = useState(false)
 
   // The server keeps each phone logged in with a cookie; ask it who we are
   useEffect(() => {
@@ -128,6 +130,18 @@ export default function Home() {
 
   if (!user) return <UserSetup onJoin={handleJoin} />
 
+  // Everyone picks a username before playing (new players right after their PIN;
+  // existing players the next time they open the app, or after an admin resets it)
+  if (!user.username || editingUsername) {
+    return (
+      <UsernameSetup
+        user={user}
+        onDone={u => { setUser(u); setEditingUsername(false); fetchData(u) }}
+        onCancel={user.username ? () => setEditingUsername(false) : undefined}
+      />
+    )
+  }
+
   const openMarkets = markets.filter(m => m.status === 'open')
   const resolvedMarkets = markets.filter(m => m.status === 'resolved')
 
@@ -186,7 +200,7 @@ export default function Home() {
         )}
 
         {tab === 'profile' && (
-          <Profile user={user} isMe refreshKey={refreshKey} onOpenBank={() => setShowBank(true)} onLogout={logout} />
+          <Profile user={user} isMe refreshKey={refreshKey} onOpenBank={() => setShowBank(true)} onLogout={logout} onEditUsername={() => setEditingUsername(true)} />
         )}
 
         {tab === 'schedule' && <Schedule />}
