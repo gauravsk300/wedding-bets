@@ -142,7 +142,6 @@ export default function UserSetup({ onJoin }: Props) {
                     aria-invalid={nameError}
                     className={`${field} ${nameError ? 'border-lotus-deep' : ''}`} />
                 )}
-                {!returning && <p className="text-[13px] text-muted mt-1 px-1">Shown on the leaderboard as &ldquo;{username.trim() || 'ShaadiShark'}{ready ? ` (${clean})` : ' (Your Name)'}&rdquo;</p>}
               </div>
               <div>
               <p className="text-[14px] text-muted px-1 mb-1">Full name</p>
