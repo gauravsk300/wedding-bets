@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import InstallPrompt from './InstallPrompt'
 
 export default function PWASetup() {
   useEffect(() => {
@@ -8,5 +9,5 @@ export default function PWASetup() {
       navigator.serviceWorker.register('/sw.js').catch(() => {})
     }
   }, [])
-  return null
+  return <InstallPrompt />
 }
