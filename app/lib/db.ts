@@ -19,6 +19,7 @@ export interface Settings {
   sheetGuests?: string[] // pulled from the RSVP sheet
   extraGuests?: string[] // added by hand in the Admin tab
   seedsCleared?: boolean
+  adminsAdded?: string[] // one-time admin additions already applied
   sheet?: { url: string; tab: string; column: string; syncedAt?: number; count?: number }
 }
 
@@ -31,11 +32,11 @@ export interface DB {
   settings: Settings
 }
 
-const DEFAULT_ADMINS = (process.env.ADMIN_NAMES || 'Gaurav Kumar,Roshni Ram Mohan')
+const DEFAULT_ADMINS = (process.env.ADMIN_NAMES || 'Rajeev Laungani,Saahil Dhulla')
   .split(',').map(n => n.trim().replace(/\s+/g, ' ').toLowerCase()).filter(Boolean)
 
 function emptyDB(): DB {
-  return { users: [], markets: [], bets: [], shots: [], sessions: [], settings: { adminKeys: DEFAULT_ADMINS, guests: [], seedsCleared: true } }
+  return { users: [], markets: [], bets: [], shots: [], sessions: [], settings: { adminKeys: DEFAULT_ADMINS, guests: [], seedsCleared: true, adminsAdded: ['Rajeev Laungani', 'Saahil Dhulla'] } }
 }
 
 export function readDB(): DB {
@@ -47,6 +48,14 @@ export function readDB(): DB {
     db.shots ||= []
     db.sessions ||= []
     db.settings ||= { adminKeys: DEFAULT_ADMINS, guests: [] }
+    // One-time: admins added on request (they can be removed later in the app)
+    for (const n of ['Rajeev Laungani', 'Saahil Dhulla']) {
+      db.settings.adminsAdded ||= []
+      if (db.settings.adminsAdded.includes(n)) continue
+      if (!db.settings.adminKeys.some(k => k.replace(/\s+/g, '').toLowerCase() === n.replace(/\s+/g, '').toLowerCase())) db.settings.adminKeys.push(n)
+      db.settings.adminsAdded.push(n)
+      writeDB(db)
+    }
     // One-time clean-up: the 8 sample bets the app used to start with.
     // Only ones nobody has bet on are removed.
     if (!db.settings.seedsCleared) {

@@ -21,6 +21,35 @@ export default function Admin({ me, users, onChanged }: Props) {
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
+  const [admins, setAdmins] = useState<{ name: string; key?: string; owner: boolean; joined: boolean }[]>([])
+  const [newAdmin, setNewAdmin] = useState('')
+
+  useEffect(() => {
+    fetch('/api/admin/admins').then(r => (r.ok ? r.json() : [])).then(setAdmins).catch(() => {})
+  }, [])
+
+  async function changeAdmins(method: 'POST' | 'DELETE', payload: object, done: string) {
+    setBusy('admins')
+    setError('')
+    setNote('')
+    try {
+      const res = await fetch('/api/admin/admins', {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      const d = await res.json()
+      if (!res.ok) throw new Error(d.error || 'Failed')
+      setAdmins(d)
+      setNote(done)
+      setNewAdmin('')
+      onChanged()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong')
+    } finally {
+      setBusy('')
+    }
+  }
 
   useEffect(() => {
     fetch('/api/admin/guests')
@@ -98,6 +127,7 @@ export default function Admin({ me, users, onChanged }: Props) {
       })
       const d = await res.json()
       if (!res.ok) throw new Error(d.error || 'Failed')
+      if (action !== 'reset-pin') fetch('/api/admin/admins').then(r => (r.ok ? r.json() : admins)).then(setAdmins).catch(() => {})
       setNote(
         action === 'reset-pin' ? `${u.name}'s PIN is cleared. They'll pick a new one next time they log in.` :
         action === 'make-admin' ? `${u.name} is now an admin.` : `${u.name} is no longer an admin.`,
@@ -194,6 +224,58 @@ export default function Admin({ me, users, onChanged }: Props) {
         </div>
       </section>
 
+      <section className="card p-4 space-y-3">
+        <div>
+          <p className="text-[18px] font-semibold text-ink">Admins</p>
+          <p className="text-[15px] text-muted mt-0.5">
+            Admins can settle and delete bets, edit the guest list and reset PINs.
+            {me.isOwner ? ' As bride or groom, you can add and remove admins.' : ' Only Gaurav and Roshni can add or remove admins.'}
+          </p>
+        </div>
+        <ul className="divide-y divide-line border-y border-line">
+          {admins.map(a => (
+            <li key={a.key ?? a.name} className="flex items-center justify-between gap-3 py-2.5">
+              <div className="min-w-0">
+                <p className="text-[17px] text-ink truncate">{a.name}</p>
+                <p className="text-[13px] text-muted">{a.owner ? 'Bride / groom' : 'Admin'}{a.joined ? '' : ' · hasn’t joined yet'}</p>
+              </div>
+              {me.isOwner && !a.owner && (
+                <button
+                  onClick={() => changeAdmins('DELETE', { key: a.key }, `${a.name} is no longer an admin.`)}
+                  disabled={!!busy}
+                  className="text-[14px] border border-line bg-paper text-lotus-deep rounded-full px-3.5 min-h-10 shrink-0"
+                >
+                  Remove
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+        {me.isOwner && (
+          <form
+            onSubmit={e => { e.preventDefault(); const n = newAdmin.trim().replace(/\s+/g, ' ').replace(/\b\p{Ll}/gu, c => c.toUpperCase()); if (n) changeAdmins('POST', { name: n }, `${n} is now an admin. They'll see the Admin tab next time they open the app.`) }}
+            className="flex gap-2"
+          >
+            <label htmlFor="new-admin" className="sr-only">New admin&apos;s full name</label>
+            <input
+              id="new-admin"
+              value={newAdmin}
+              onChange={e => setNewAdmin(e.target.value)}
+              placeholder="Full name, e.g. Priya Shah"
+              autoCapitalize="words"
+              className="flex-1 min-w-0 bg-paper border border-line rounded-full px-4 min-h-11 text-ink text-[16px] focus:outline-none focus:border-sage-deep focus:ring-2 focus:ring-sage"
+            />
+            <button
+              type="submit"
+              disabled={newAdmin.trim().split(/\s+/).length < 2 || !!busy}
+              className="bg-sage-deep hover:bg-[#3f5824] disabled:bg-line disabled:text-muted text-card text-[16px] font-medium px-5 min-h-11 rounded-full shrink-0"
+            >
+              Add admin
+            </button>
+          </form>
+        )}
+      </section>
+
       <section className="space-y-2.5">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[18px] font-semibold text-ink">Players ({users.length})</p>
@@ -227,7 +309,7 @@ export default function Admin({ me, users, onChanged }: Props) {
               >
                 Reset PIN
               </button>
-              {u.isAdmin ? (
+              {me.isOwner && !u.isOwner && (u.isAdmin ? (
                 <button
                   onClick={() => act(u, 'remove-admin')}
                   disabled={u.id === me.id || !!busy}
@@ -243,7 +325,7 @@ export default function Admin({ me, users, onChanged }: Props) {
                 >
                   Make admin
                 </button>
-              )}
+              ))}
             </div>
           </div>
         ))}

@@ -102,7 +102,7 @@ export default function InstallPrompt() {
             )}
             {(mode === 'ios' || mode === 'ipad') && (
               <p className="text-[15px] text-ink/85 mt-0.5">
-                Tap {ShareIcon} <strong>Share</strong> {mode === 'ios' ? 'below' : 'at the top'}, then <strong>Add to Home Screen</strong>.
+                Tap the {ShareIcon} <strong>Share</strong> button in your browser, then <strong>Add to Home Screen</strong>.
               </p>
             )}
             {mode === 'in-app' && (
@@ -120,11 +120,6 @@ export default function InstallPrompt() {
           >
             Install
           </button>
-        )}
-        {mode === 'ios' && (
-          <div className="flex justify-center mt-2" aria-hidden="true">
-            <svg width="28" height="28" viewBox="0 0 24 24" className="animate-bounce"><path d="M12 4v15m-6-6 6 6 6-6" fill="none" stroke="#4f6b2f" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </div>
         )}
       </div>
     </div>

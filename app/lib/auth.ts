@@ -11,19 +11,31 @@ const SESSION_DAYS = 60
 export const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
 export const tidyName = (name: string) => name.trim().replace(/\s+/g, ' ')
 
-// Admin names are matched the same forgiving way as the guest list
-export function isAdminName(db: DB, name: string) {
-  const c = compact(name)
-  return db.settings.adminKeys.some(k => compact(k) === c)
-}
+// The bride and groom: admins who can also add and remove other admins
+export const OWNER_NAMES = (process.env.OWNER_NAMES || 'Gaurav Kumar,Roshni Ram Mohan')
+  .split(',').map(n => tidyName(n)).filter(Boolean)
 
-export function isAdmin(db: DB, user: { name: string; guestKey?: string }) {
-  if (isAdminName(db, user.name)) return true
-  if (!user.guestKey) return false
-  return db.settings.adminKeys.some(k => {
-    const m = matchGuest(db.settings.guests, k)
+// Does this person match one of these names? Same forgiving matching as the
+// guest list: spacing, capitals and the guest list's spelling all count.
+export function matchesName(db: DB, names: string[], user: { name: string; guestKey?: string }) {
+  const c = compact(user.name)
+  return names.some(n => {
+    if (compact(n) === c) return true
+    if (!user.guestKey) return false
+    const m = matchGuest(db.settings.guests, n)
     return m.kind === 'match' && m.key === user.guestKey
   })
+}
+
+export const isOwner = (db: DB, user: { name: string; guestKey?: string }) => matchesName(db, OWNER_NAMES, user)
+
+export function isAdmin(db: DB, user: { name: string; guestKey?: string }) {
+  return isOwner(db, user) || matchesName(db, db.settings.adminKeys, user)
+}
+
+// Lets an admin in even if their name isn't on the guest list
+export function isAdminName(db: DB, name: string) {
+  return isAdmin(db, { name })
 }
 
 // null = no guest list yet, so anyone may join
@@ -42,7 +54,7 @@ export function findAccount(db: DB, name: string, key: string) {
 export function publicUser(db: DB, u: StoredUser): User {
   const { pinHash, pinSalt, failedPins, lockedUntil, guestKey, ...rest } = u
   void pinSalt; void failedPins; void lockedUntil; void guestKey
-  return { ...rest, isAdmin: isAdmin(db, u), hasPin: !!pinHash }
+  return { ...rest, isAdmin: isAdmin(db, u), isOwner: isOwner(db, u), hasPin: !!pinHash }
 }
 
 export function hashPin(pin: string, salt: string) {
@@ -90,6 +102,7 @@ export async function currentUser(db: DB): Promise<StoredUser | null> {
 
 export const unauthorized = () => NextResponse.json({ error: 'Please log in again' }, { status: 401 })
 export const forbidden = () => NextResponse.json({ error: 'Only admins can do that' }, { status: 403 })
+export const ownersOnly = () => NextResponse.json({ error: 'Only Gaurav and Roshni can change who is an admin' }, { status: 403 })
 
 // How a new account's name is shown: as they typed it, with each word
 // capitalised ("priya shah" -> "Priya Shah")

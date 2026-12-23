@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { readDB, writeDB } from '../../../../lib/db'
-import { currentUser, forbidden, isAdmin, nameKey, publicUser, unauthorized } from '../../../../lib/auth'
+import { currentUser, forbidden, isAdmin, isOwner, ownersOnly, publicUser, unauthorized } from '../../../../lib/auth'
 import { compact, matchGuest } from '../../../../lib/guests'
 
-// Admin actions on one player: reset their PIN, or make / unmake an admin
+// Admin actions on one player: reset their PIN (any admin), or make / unmake
+// an admin (bride and groom only)
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const db = readDB()
@@ -13,7 +14,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const user = db.users.find(u => u.id === id)
   if (!user) return NextResponse.json({ error: 'Player not found' }, { status: 404 })
   const { action } = await req.json().catch(() => ({}))
-  const key = nameKey(user.name)
 
   if (action === 'reset-pin') {
     user.pinHash = undefined
@@ -22,9 +22,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     user.lockedUntil = undefined
     db.sessions = db.sessions.filter(s => s.userId !== user.id) // log them out everywhere
   } else if (action === 'make-admin') {
-    if (!isAdmin(db, user)) db.settings.adminKeys.push(key)
+    if (!isOwner(db, me)) return ownersOnly()
+    if (!isAdmin(db, user)) db.settings.adminKeys.push(user.name)
   } else if (action === 'remove-admin') {
-    if (user.id === me.id) return NextResponse.json({ error: "You can't remove yourself as admin" }, { status: 400 })
+    if (!isOwner(db, me)) return ownersOnly()
+    if (isOwner(db, user)) return NextResponse.json({ error: "The bride and groom can't be removed" }, { status: 400 })
     db.settings.adminKeys = db.settings.adminKeys.filter(k => {
       if (compact(k) === compact(user.name)) return false
       const m = matchGuest(db.settings.guests, k)

@@ -46,6 +46,7 @@ export interface User {
   bankReceived: number // starting money plus every refill from the bank
   refills: number // how many shots they've taken for a refill
   isAdmin?: boolean // filled in by the server from the admin list
+  isOwner?: boolean // bride or groom: can add and remove admins
   hasPin?: boolean
 }
 
