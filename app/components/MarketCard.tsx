@@ -10,9 +10,11 @@ interface Props {
   onResolve: (market: Market) => void
   currentUserId: string
   isAdmin?: boolean
+  onEdit?: (market: Market) => void
 }
 
-export default function MarketCard({ market, onBet, onResolve, isAdmin }: Props) {
+export default function MarketCard({ market, onBet, onResolve, isAdmin, currentUserId, onEdit }: Props) {
+  const canEditOwn = !isAdmin && market.creatorId === currentUserId && market.totalBets === 0 && market.status === 'open'
   const meta = CATEGORY_META[market.category]
   const tone = CATEGORY_TONE[market.category] || '#7a7264'
   const noPrice = 100 - market.yesPrice
@@ -28,6 +30,15 @@ export default function MarketCard({ market, onBet, onResolve, isAdmin }: Props)
         <div className="flex items-center gap-2">
           {market.totalVolume > 0 && (
             <span className="text-[13px] text-muted">{formatShort(market.totalVolume)} bet</span>
+          )}
+          {canEditOwn && onEdit && (
+            <button
+              onClick={() => onEdit(market)}
+              className="text-[13px] text-sage-deep bg-sage-soft rounded-full px-3 min-h-8"
+              aria-label="Edit your bet"
+            >
+              Edit
+            </button>
           )}
           {isAdmin && (
             <button

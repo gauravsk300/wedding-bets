@@ -9,9 +9,10 @@ interface Props {
   onClose: () => void
   onResolved: (market: Market) => void
   onDeleted: (marketId: string) => void
+  onEdit: (market: Market) => void
 }
 
-export default function ResolveModal({ market, onClose, onResolved, onDeleted }: Props) {
+export default function ResolveModal({ market, onClose, onResolved, onDeleted, onEdit }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [result, setResult] = useState<BetSide | null>(null)
   const [loading, setLoading] = useState(false)
@@ -57,7 +58,7 @@ export default function ResolveModal({ market, onClose, onResolved, onDeleted }:
     <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 px-4 pb-4 sm:pb-0">
       <div className="bg-card border border-line rounded-3xl w-full max-w-sm overflow-hidden shadow-xl">
         <div className="px-5 pt-4 pb-3 border-b border-line flex items-center justify-between">
-          <h2 className="font-display italic font-semibold text-[26px] leading-none text-ink tracking-tight">{isResolved ? 'Admin' : 'Settle this bet'}</h2>
+          <h2 className="font-display italic font-semibold text-[26px] leading-none text-ink tracking-tight">{isResolved ? 'Admin' : 'Settle, edit or delete'}</h2>
           <button onClick={onClose} aria-label="Close" className="text-muted hover:text-ink text-2xl leading-none min-w-11 min-h-11 -mr-3">×</button>
         </div>
 
@@ -110,7 +111,12 @@ export default function ResolveModal({ market, onClose, onResolved, onDeleted }:
 
           {isResolved && error && <p className="text-lotus-deep text-[15px]">{error}</p>}
 
-          <div className="border-t border-line pt-4">
+          <div className="border-t border-line pt-4 space-y-1">
+            {!confirmDelete && (
+              <button onClick={() => onEdit(market)} className="w-full min-h-11 text-[16px] text-sage-deep">
+                Edit this bet
+              </button>
+            )}
             {confirmDelete ? (
               <div className="space-y-2.5">
                 <p className="text-[15px] text-ink">

@@ -9,13 +9,14 @@ interface Props {
   userName: string
   onClose: () => void
   onCreated: (market: Market) => void
+  editing?: Market // set to edit an existing bet instead of creating one
 }
 
-export default function CreateMarketModal({ userName, onClose, onCreated }: Props) {
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [category, setCategory] = useState<MarketCategory>('misc')
-  const [yesPrice, setYesPrice] = useState(50)
+export default function CreateMarketModal({ onClose, onCreated, editing }: Props) {
+  const [title, setTitle] = useState(editing?.title ?? '')
+  const [description, setDescription] = useState(editing?.description ?? '')
+  const [category, setCategory] = useState<MarketCategory>(editing?.category ?? 'misc')
+  const [yesPrice, setYesPrice] = useState(editing?.yesPrice ?? 50)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -25,8 +26,8 @@ export default function CreateMarketModal({ userName, onClose, onCreated }: Prop
     setLoading(true)
     setError('')
     try {
-      const res = await fetch('/api/markets', {
-        method: 'POST',
+      const res = await fetch(editing ? `/api/markets/${editing.id}` : '/api/markets', {
+        method: editing ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title, description, category, yesPrice }),
       })
@@ -46,7 +47,7 @@ export default function CreateMarketModal({ userName, onClose, onCreated }: Prop
     <div className="fixed inset-0 bg-ink/40 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 px-4 pb-4 sm:pb-0">
       <div className="bg-card border border-line rounded-3xl w-full max-w-sm overflow-hidden max-h-[90vh] overflow-y-auto shadow-xl">
         <div className="px-5 pt-4 pb-3 border-b border-line flex items-center justify-between">
-          <h2 className="font-display italic font-semibold text-[26px] leading-none text-ink tracking-tight">New bet</h2>
+          <h2 className="font-display italic font-semibold text-[26px] leading-none text-ink tracking-tight">{editing ? 'Edit bet' : 'New bet'}</h2>
           <button onClick={onClose} aria-label="Close" className="text-muted hover:text-ink text-2xl leading-none min-w-11 min-h-11 -mr-3">×</button>
         </div>
 
@@ -127,6 +128,11 @@ export default function CreateMarketModal({ userName, onClose, onCreated }: Prop
             </div>
           </div>
 
+          {editing && editing.totalBets > 0 && (
+            <p className="text-[14px] text-muted bg-marigold-soft rounded-2xl p-3">
+              {editing.totalBets} {editing.totalBets === 1 ? 'bet has' : 'bets have'} been placed. Those keep the line they got; a new line applies to new bets only.
+            </p>
+          )}
           {error && <p className="text-lotus-deep text-[15px]">{error}</p>}
 
           <button
@@ -134,7 +140,7 @@ export default function CreateMarketModal({ userName, onClose, onCreated }: Prop
             disabled={!title.trim() || loading}
             className="w-full bg-sage-deep hover:bg-[#3f5824] disabled:bg-line disabled:text-muted text-card text-[17px] font-medium py-3.5 rounded-2xl transition-colors"
           >
-            {loading ? 'Creating…' : 'Create bet'}
+            {loading ? 'Saving…' : editing ? 'Save changes' : 'Create bet'}
           </button>
         </form>
       </div>

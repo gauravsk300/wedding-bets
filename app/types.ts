@@ -8,6 +8,7 @@ export interface Market {
   description?: string
   creator: string
   creatorId?: string
+  editedAt?: number
   createdAt: number
   category: MarketCategory
   yesPrice: number // 1–99: creator-set probability for YES

@@ -27,6 +27,7 @@ export default function Home() {
   const [showCreate, setShowCreate] = useState(false)
   const [betTarget, setBetTarget] = useState<{ market: Market; side: BetSide } | null>(null)
   const [resolveTarget, setResolveTarget] = useState<Market | null>(null)
+  const [editTarget, setEditTarget] = useState<Market | null>(null)
   const [loading, setLoading] = useState(true)
   const [showBank, setShowBank] = useState(false)
   const [viewingId, setViewingId] = useState<string | null>(null)
@@ -174,6 +175,7 @@ export default function Home() {
                         onBet={(market, side) => setBetTarget({ market, side })}
                         onResolve={setResolveTarget}
                         isAdmin={!!user.isAdmin}
+                        onEdit={setEditTarget}
                         currentUserId={user.id}
                       />
                     ))}
@@ -189,6 +191,7 @@ export default function Home() {
                         onBet={(market, side) => setBetTarget({ market, side })}
                         onResolve={setResolveTarget}
                         isAdmin={!!user.isAdmin}
+                        onEdit={setEditTarget}
                         currentUserId={user.id}
                       />
                     ))}
@@ -265,6 +268,21 @@ export default function Home() {
           onDeleted={id => {
             setMarkets(prev => prev.filter(m => m.id !== id))
             setResolveTarget(null)
+            setRefreshKey(k => k + 1)
+            fetchData(user)
+          }}
+          onEdit={m => { setResolveTarget(null); setEditTarget(m) }}
+        />
+      )}
+
+      {editTarget && (
+        <CreateMarketModal
+          userName={user.name}
+          editing={editTarget}
+          onClose={() => setEditTarget(null)}
+          onCreated={updated => {
+            setMarkets(prev => prev.map(m => (m.id === updated.id ? updated : m)))
+            setEditTarget(null)
             setRefreshKey(k => k + 1)
             fetchData(user)
           }}
