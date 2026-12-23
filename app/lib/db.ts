@@ -19,6 +19,7 @@ export interface Settings {
   sheetGuests?: string[] // pulled from the RSVP sheet
   extraGuests?: string[] // added by hand in the Admin tab
   seedsCleared?: boolean
+  resetPlayers1?: boolean // one-time wipe of all players before launch
   adminsAdded?: string[] // one-time admin additions already applied
   sheet?: { url: string; tab: string; column: string; syncedAt?: number; count?: number }
 }
@@ -36,7 +37,7 @@ const DEFAULT_ADMINS = (process.env.ADMIN_NAMES || 'Rajeev Laungani,Saahil Dhull
   .split(',').map(n => n.trim().replace(/\s+/g, ' ').toLowerCase()).filter(Boolean)
 
 function emptyDB(): DB {
-  return { users: [], markets: [], bets: [], shots: [], sessions: [], settings: { adminKeys: DEFAULT_ADMINS, guests: [], seedsCleared: true, adminsAdded: ['Rajeev Laungani', 'Saahil Dhulla'] } }
+  return { users: [], markets: [], bets: [], shots: [], sessions: [], settings: { adminKeys: DEFAULT_ADMINS, guests: [], seedsCleared: true, resetPlayers1: true, adminsAdded: ['Rajeev Laungani', 'Saahil Dhulla'] } }
 }
 
 export function readDB(): DB {
@@ -54,6 +55,19 @@ export function readDB(): DB {
       if (db.settings.adminsAdded.includes(n)) continue
       if (!db.settings.adminKeys.some(k => k.replace(/\s+/g, '').toLowerCase() === n.replace(/\s+/g, '').toLowerCase())) db.settings.adminKeys.push(n)
       db.settings.adminsAdded.push(n)
+      writeDB(db)
+    }
+    // One-time reset before launch: everyone signs up again with a username.
+    // Keeps the guest list, admins and sheet link.
+    if (!db.settings.resetPlayers1) {
+      db.users = []
+      db.sessions = []
+      db.bets = []
+      db.shots = []
+      db.markets = []
+      try { fs.rmSync(SHOTS_DIR, { recursive: true, force: true }) } catch {}
+      db.settings.resetPlayers1 = true
+      db.settings.seedsCleared = true
       writeDB(db)
     }
     // One-time clean-up: the 8 sample bets the app used to start with.

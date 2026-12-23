@@ -3,6 +3,7 @@ import { readDB, writeDB } from '../../lib/db'
 import { checkPin, displayName, findAccount, guestMatch, isAdminName, publicUser, setPin, startSession, tidyName, validPin } from '../../lib/auth'
 import { compact } from '../../lib/guests'
 import { syncGuestSheet } from '../../lib/sheetSync'
+import { checkUsername, tidyUsername } from '../../lib/username'
 import { generateId, STARTING_BALANCE } from '../../lib/utils'
 import type { StoredUser } from '../../types'
 
@@ -14,6 +15,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}))
   const name = tidyName(`${tidyName(String(body.firstName ?? ''))} ${tidyName(String(body.lastName ?? ''))}`).slice(0, 40)
   const pin = body.pin
+  const username = tidyUsername(String(body.username ?? ''))
 
   if (name.split(' ').length < 2) {
     return NextResponse.json({ error: 'Please enter your first and last name' }, { status: 400 })
@@ -53,12 +55,19 @@ export async function POST(req: NextRequest) {
 
   // New player, or an older account that never set a PIN
   if (!user || !user.pinHash) {
+    // New players choose a username on the first screen; check it before the PIN step
+    if (!user?.username) {
+      if (!username) return NextResponse.json({ error: 'Pick a username too', field: 'username' }, { status: 400 })
+      const problem = checkUsername(db, username, user?.id ?? '')
+      if (problem) return NextResponse.json({ error: problem, field: 'username' }, { status: 400 })
+    }
     if (pin === undefined) return NextResponse.json({ step: 'create-pin', name: user?.name ?? displayName(name), existing: !!user })
     if (!validPin(pin)) return NextResponse.json({ error: 'Your PIN must be 4 digits' }, { status: 400 })
     if (!user) {
       user = {
         id: generateId(),
         name: displayName(name),
+        username,
         guestKey: key,
         balance: STARTING_BALANCE,
         totalWagered: 0,
@@ -70,6 +79,7 @@ export async function POST(req: NextRequest) {
       } as StoredUser
       db.users.push(user)
     }
+    if (!user.username) user.username = username
     setPin(user, pin)
   } else {
     if (pin === undefined) return NextResponse.json({ step: 'enter-pin', name: user.name })
