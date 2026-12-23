@@ -3,7 +3,7 @@ import path from 'path'
 import { NextRequest, NextResponse } from 'next/server'
 import { readDB, writeDB, SHOTS_DIR } from '../../lib/db'
 import { generateId, MIN_BET, REFILL_AMOUNT } from '../../lib/utils'
-import { currentUser, publicUser, unauthorized } from '../../lib/auth'
+import { currentUser, publicUser, unauthorized, maintenanceBlock } from '../../lib/auth'
 
 const MAX_BYTES = 8 * 1024 * 1024
 
@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
   const db = readDB()
   const user = await currentUser(db)
   if (!user) return unauthorized()
+  { const blocked = maintenanceBlock(db, user); if (blocked) return blocked }
   if (user.balance >= MIN_BET) {
     return NextResponse.json({ error: 'The bank only pays out once you are out of rupees' }, { status: 400 })
   }

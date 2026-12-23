@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { readDB, writeDB } from '../../lib/db'
 import { calcPayout, generateId, MIN_BET, formatRupees } from '../../lib/utils'
-import { currentUser, publicUser, unauthorized } from '../../lib/auth'
+import { currentUser, publicUser, unauthorized, maintenanceBlock } from '../../lib/auth'
 
 export async function GET(req: NextRequest) {
   const userId = req.nextUrl.searchParams.get('userId')
@@ -29,6 +29,7 @@ export async function POST(req: NextRequest) {
   const db = readDB()
   const user = await currentUser(db)
   if (!user) return unauthorized()
+  { const blocked = maintenanceBlock(db, user); if (blocked) return blocked }
 
   const market = db.markets.find(m => m.id === marketId)
   if (!market) return NextResponse.json({ error: 'Market not found' }, { status: 404 })

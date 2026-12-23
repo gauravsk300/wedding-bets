@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { readDB, writeDB } from '../../../lib/db'
-import { currentUser, forbidden, isAdmin, unauthorized } from '../../../lib/auth'
+import { currentUser, forbidden, isAdmin, unauthorized, maintenanceBlock } from '../../../lib/auth'
 import { findBadWord } from '../../../lib/profanity'
 import type { MarketCategory } from '../../../types'
 
@@ -21,6 +21,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const db = readDB()
   const me = await currentUser(db)
   if (!me) return unauthorized()
+  { const blocked = maintenanceBlock(db, me); if (blocked) return blocked }
   if (!isAdmin(db, me)) return forbidden()
   const market = db.markets.find(m => m.id === id)
   if (!market) return NextResponse.json({ error: 'Not found' }, { status: 404 })
@@ -52,6 +53,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const db = readDB()
   const me = await currentUser(db)
   if (!me) return unauthorized()
+  { const blocked = maintenanceBlock(db, me); if (blocked) return blocked }
   const market = db.markets.find(m => m.id === id)
   if (!market) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 

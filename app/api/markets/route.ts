@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { readDB, writeDB } from '../../lib/db'
 import { generateId } from '../../lib/utils'
 import type { MarketCategory } from '../../types'
-import { currentUser, unauthorized } from '../../lib/auth'
+import { currentUser, unauthorized, maintenanceBlock } from '../../lib/auth'
 import { findBadWord } from '../../lib/profanity'
 
 export async function GET() {
@@ -14,6 +14,7 @@ export async function POST(req: NextRequest) {
   const db = readDB()
   const me = await currentUser(db)
   if (!me) return unauthorized()
+  { const blocked = maintenanceBlock(db, me); if (blocked) return blocked }
 
   const body = await req.json()
   const { title, description, category, yesPrice } = body

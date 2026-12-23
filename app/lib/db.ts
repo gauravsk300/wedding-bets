@@ -2,6 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import type { Market, Bet, StoredUser, Shot } from '../types'
 import { STARTING_BALANCE } from './utils'
+import { isOwner } from './auth'
 
 export const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data')
 export const SHOTS_DIR = path.join(DATA_DIR, 'shots')
@@ -20,6 +21,8 @@ export interface Settings {
   extraGuests?: string[] // added by hand in the Admin tab
   seedsCleared?: boolean
   resetPlayers1?: boolean // one-time wipe of all players before launch
+  maintenance?: boolean // "under construction": only the bride and groom can use the app
+  cleanup2?: boolean // one-time: bets cleared, guests logged out, construction mode on
   adminsAdded?: string[] // one-time admin additions already applied
   sheet?: { url: string; tab: string; column: string; syncedAt?: number; count?: number }
 }
@@ -37,7 +40,7 @@ const DEFAULT_ADMINS = (process.env.ADMIN_NAMES || 'Rajeev Laungani,Saahil Dhull
   .split(',').map(n => n.trim().replace(/\s+/g, ' ').toLowerCase()).filter(Boolean)
 
 function emptyDB(): DB {
-  return { users: [], markets: [], bets: [], shots: [], sessions: [], settings: { adminKeys: DEFAULT_ADMINS, guests: [], seedsCleared: true, resetPlayers1: true, adminsAdded: ['Rajeev Laungani', 'Saahil Dhulla'] } }
+  return { users: [], markets: [], bets: [], shots: [], sessions: [], settings: { adminKeys: DEFAULT_ADMINS, guests: [], seedsCleared: true, resetPlayers1: true, cleanup2: true, adminsAdded: ['Rajeev Laungani', 'Saahil Dhulla'] } }
 }
 
 export function readDB(): DB {
@@ -68,6 +71,31 @@ export function readDB(): DB {
       try { fs.rmSync(SHOTS_DIR, { recursive: true, force: true }) } catch {}
       db.settings.resetPlayers1 = true
       db.settings.seedsCleared = true
+      writeDB(db)
+    }
+    // One-time (23 Dec): delete every bet with stakes refunded, log out everyone
+    // but the bride and groom, and switch on "under construction"
+    if (!db.settings.cleanup2) {
+      for (const bet of db.bets) {
+        const u = db.users.find(x => x.id === bet.userId)
+        if (!u) continue
+        if (bet.settled && bet.won) {
+          u.balance -= bet.winnings || 0
+          u.totalWon -= bet.winnings || 0
+          u.betsWon -= 1
+        }
+        u.balance += bet.amount
+        u.totalWagered -= bet.amount
+        u.betsPlaced -= 1
+      }
+      db.bets = []
+      db.markets = []
+      db.sessions = db.sessions.filter(s => {
+        const u = db.users.find(x => x.id === s.userId)
+        return !!u && isOwner(db, u)
+      })
+      db.settings.maintenance = true
+      db.settings.cleanup2 = true
       writeDB(db)
     }
     // One-time clean-up: the 8 sample bets the app used to start with.

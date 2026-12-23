@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { readDB, writeDB } from '../../../../lib/db'
 import type { BetSide } from '../../../../types'
-import { currentUser, forbidden, isAdmin, unauthorized } from '../../../../lib/auth'
+import { currentUser, forbidden, isAdmin, unauthorized, maintenanceBlock } from '../../../../lib/auth'
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -14,6 +14,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const db = readDB()
   const me = await currentUser(db)
   if (!me) return unauthorized()
+  { const blocked = maintenanceBlock(db, me); if (blocked) return blocked }
   if (!isAdmin(db, me)) return forbidden()
   const marketIdx = db.markets.findIndex(m => m.id === id)
   if (marketIdx === -1) return NextResponse.json({ error: 'Not found' }, { status: 404 })

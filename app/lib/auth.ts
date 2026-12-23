@@ -112,3 +112,11 @@ export function displayName(name: string) {
     .map(w => (w === w.toLowerCase() || w === w.toUpperCase() ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w))
     .join(' ')
 }
+
+// While "under construction" is on, only the bride and groom can change anything
+export function maintenanceBlock(db: DB, me: StoredUser) {
+  if (db.settings.maintenance && !isOwner(db, me)) {
+    return NextResponse.json({ error: 'The app is under construction. Check back soon!' }, { status: 503 })
+  }
+  return null
+}

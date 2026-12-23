@@ -16,6 +16,7 @@ import Photos from './components/Photos'
 import Admin from './components/Admin'
 import Schedule from './components/Schedule'
 import UsernameSetup from './components/UsernameSetup'
+import UnderConstruction from './components/UnderConstruction'
 import type { Market, User, BetSide } from './types'
 
 
@@ -28,6 +29,18 @@ export default function Home() {
   const [betTarget, setBetTarget] = useState<{ market: Market; side: BetSide } | null>(null)
   const [resolveTarget, setResolveTarget] = useState<Market | null>(null)
   const [editTarget, setEditTarget] = useState<Market | null>(null)
+  const [maintenance, setMaintenance] = useState(false)
+  const [ownerLogin, setOwnerLogin] = useState(false)
+
+  // "Under construction" switch, checked on load and with each refresh
+  const checkConfig = useCallback(() => {
+    fetch('/api/config').then(r => (r.ok ? r.json() : null)).then(c => { if (c) setMaintenance(!!c.maintenance) }).catch(() => {})
+  }, [])
+  useEffect(() => {
+    checkConfig()
+    const t = setInterval(checkConfig, 15000)
+    return () => clearInterval(t)
+  }, [checkConfig])
   const [loading, setLoading] = useState(true)
   const [showBank, setShowBank] = useState(false)
   const [viewingId, setViewingId] = useState<string | null>(null)
@@ -129,6 +142,17 @@ export default function Home() {
     )
   }
 
+  if (maintenance && !user?.isOwner) {
+    if (!user && ownerLogin) return <UserSetup onJoin={handleJoin} />
+    return (
+      <UnderConstruction
+        signedInAs={user ? user.username || user.name : undefined}
+        onOwnerLogin={() => setOwnerLogin(true)}
+        onLogout={logout}
+      />
+    )
+  }
+
   if (!user) return <UserSetup onJoin={handleJoin} />
 
   // Everyone picks a username before playing (new players right after their PIN;
@@ -149,6 +173,15 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-paper">
       <Header user={user} tab={tab} onTabChange={changeTab} onCreateMarket={() => setShowCreate(true)} />
+
+      {maintenance && user.isOwner && (
+        <button
+          onClick={() => setTab('admin')}
+          className="block w-full bg-marigold-soft text-marigold-deep text-[14px] text-center px-4 py-2"
+        >
+          Under construction: only you and {user.name.startsWith('Gaurav') ? 'Roshni' : 'Gaurav'} can see the app. Switch off in Admin.
+        </button>
+      )}
 
       <main className="max-w-2xl mx-auto px-4 py-4 pb-16">
         {tab === 'markets' && (
@@ -211,7 +244,7 @@ export default function Home() {
         {tab === 'photos' && <Photos />}
 
         {tab === 'admin' && user.isAdmin && (
-          <Admin me={user} users={users} onChanged={() => fetchData(user)} />
+          <Admin me={user} users={users} onChanged={() => fetchData(user)} maintenance={maintenance} onMaintenance={setMaintenance} />
         )}
 
         {tab === 'leaderboard' && !viewingId && (

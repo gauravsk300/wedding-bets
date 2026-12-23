@@ -8,9 +8,11 @@ interface Props {
   me: User
   users: User[]
   onChanged: () => void
+  maintenance: boolean
+  onMaintenance: (on: boolean) => void
 }
 
-export default function Admin({ me, users, onChanged }: Props) {
+export default function Admin({ me, users, onChanged, maintenance, onMaintenance }: Props) {
   const [text, setText] = useState('')
   const [savedExtra, setSavedExtra] = useState<string[] | null>(null)
   const [total, setTotal] = useState(0)
@@ -27,6 +29,27 @@ export default function Admin({ me, users, onChanged }: Props) {
   useEffect(() => {
     fetch('/api/admin/admins').then(r => (r.ok ? r.json() : [])).then(setAdmins).catch(() => {})
   }, [])
+
+  async function setConstruction(on: boolean) {
+    setBusy('maint')
+    setError('')
+    setNote('')
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ maintenance: on }),
+      })
+      const d = await res.json()
+      if (!res.ok) throw new Error(d.error || 'Failed')
+      onMaintenance(d.maintenance)
+      setNote(d.maintenance ? 'Under construction is on. Guests see a holding screen.' : 'The app is open to all guests.')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong')
+    } finally {
+      setBusy('')
+    }
+  }
 
   async function changeAdmins(method: 'POST' | 'DELETE', payload: object, done: string) {
     setBusy('admins')
@@ -154,6 +177,31 @@ export default function Admin({ me, users, onChanged }: Props) {
 
       {(note || error) && (
         <p className={`text-[15px] text-center ${error ? 'text-lotus-deep' : 'text-sage-deep'}`}>{error || note}</p>
+      )}
+
+      {me.isOwner && (
+        <section className={`card p-4 ${maintenance ? '!border-marigold !bg-marigold-soft' : ''}`}>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[18px] font-semibold text-ink">Under construction</p>
+              <p className="text-[15px] text-muted mt-0.5">
+                {maintenance
+                  ? 'On: guests and other admins see a holding screen. Only you and your partner can use the app.'
+                  : 'Off: the app is open to everyone on the guest list.'}
+              </p>
+            </div>
+            <button
+              role="switch"
+              aria-checked={maintenance}
+              aria-label="Under construction"
+              onClick={() => setConstruction(!maintenance)}
+              disabled={busy === 'maint'}
+              className={`relative w-14 h-8 rounded-full shrink-0 transition-colors ${maintenance ? 'bg-marigold' : 'bg-line'}`}
+            >
+              <span className={`absolute top-1 w-6 h-6 rounded-full bg-card shadow transition-all ${maintenance ? 'left-7' : 'left-1'}`} />
+            </button>
+          </div>
+        </section>
       )}
 
       <section className="card p-4 space-y-3">
